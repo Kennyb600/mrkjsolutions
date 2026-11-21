@@ -1,0 +1,105 @@
+<?php
+
+declare(strict_types=1);
+
+/**
+ * Session-based authentication and role/ownership authorization helper.
+ */
+class Auth
+{
+    private const SESSION_KEY = 'auth_user';
+
+    public static function loginUser(array $user): void
+    {
+        // Prevent session fixation by regenerating the session ID after login
+        session_regenerate_id(true);
+
+        $_SESSION[self::SESSION_KEY] = [
+            'id' => (int) $user['id'],
+            'name' => $user['name'],
+            'email' => $user['email'],
+            'company_name' => $user['company_name'],
+            'role' => $user['role'],
+        ];
+    }
+
+    public static function logout(): void
+    {
+        unset($_SESSION[self::SESSION_KEY]);
+        $_SESSION = [];
+
+        if (ini_get('session.use_cookies')) {
+            $params = session_get_cookie_params();
+            setcookie(
+                session_name(),
+                '',
+                time() - 42000,
+                $params['path'],
+                $params['domain'],
+                (bool) $params['secure'],
+                (bool) $params['httponly']
+            );
+        }
+
+        session_destroy();
+    }
+
+    public static function check(): bool
+    {
+        return isset($_SESSION[self::SESSION_KEY]['id']);
+    }
+
+    public static function user(): ?array
+    {
+        return $_SESSION[self::SESSION_KEY] ?? null;
+    }
+
+    public static function id(): ?int
+    {
+        return isset($_SESSION[self::SESSION_KEY]['id'])
+            ? (int) $_SESSION[self::SESSION_KEY]['id']
+            : null;
+    }
+
+    public static function isAdmin(): bool
+    {
+        return (($_SESSION[self::SESSION_KEY]['role'] ?? '') === 'admin');
+    }
+
+    public static function requireLogin(): void
+    {
+        if (!self::check()) {
+            Flash::set('warning', 'Please sign in to access the support portal.');
+            header('Location: ' . base_url('login'));
+            exit;
+        }
+    }
+
+    public static function requireAdmin(): void
+    {
+        self::requireLogin();
+        if (!self::isAdmin()) {
+            http_response_code(403);
+            Flash::set('danger', 'Access denied. Developer/administrator privileges are required.');
+            header('Location: ' . base_url('tickets'));
+            exit;
+        }
+    }
+
+    /**
+     * Regular users may access only tickets they own; administrators may access all tickets.
+     */
+    public static function canAccessTicket(array $ticket): bool
+    {
+        if (!self::check()) {
+            return false;
+        }
+
+        if (self::isAdmin()) {
+            return true;
+        }
+
+        return (int) ($ticket['user_id'] ?? 0) === self::id();
+    }
+}
+
