@@ -1,0 +1,97 @@
+<div class="mb-4">
+    <h1 class="h2 fw-bold mb-1">Developer Support Dashboard</h1>
+    <p class="text-muted mb-0">
+        Centralized portal for client companies to log software issues and for developers to track, prioritize, and resolve tickets.
+    </p>
+</div>
+
+<!-- Dashboard Statistics Summary -->
+<div class="row g-3 mb-4">
+    <div class="col-6 col-lg-3">
+        <div class="card-clean stat-card p-3 h-100">
+            <div class="d-flex justify-content-between align-items-center text-muted small mb-2">
+                <span>Total Tickets</span>
+                <?= icon_svg('ticket', 18, 'text-primary') ?>
+            </div>
+            <div class="stat-value"><?= e((string) ($stats['total'] ?? 0)) ?></div>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="card-clean stat-card p-3 h-100">
+            <div class="d-flex justify-content-between align-items-center text-muted small mb-2">
+                <span>Open Queue</span>
+                <?= icon_svg('clock', 18, 'text-info') ?>
+            </div>
+            <div class="stat-value text-primary"><?= e((string) ($stats['open'] ?? 0)) ?></div>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="card-clean stat-card p-3 h-100">
+            <div class="d-flex justify-content-between align-items-center text-muted small mb-2">
+                <span>In Progress</span>
+                <?= icon_svg('dashboard', 18, 'text-warning') ?>
+            </div>
+            <div class="stat-value text-warning"><?= e((string) ($stats['in_progress'] ?? 0)) ?></div>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="card-clean stat-card p-3 h-100">
+            <div class="d-flex justify-content-between align-items-center text-muted small mb-2">
+                <span>Resolved / Closed</span>
+                <?= icon_svg('check', 18, 'text-success') ?>
+            </div>
+            <div class="stat-value text-success"><?= e((string) ($stats['resolved'] ?? 0)) ?></div>
+        </div>
+    </div>
+</div>
+
+<!-- Card-Based Recent Ticket Queue -->
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h2 class="h5 fw-semibold mb-0">Active Client Support Cards</h2>
+    <a href="<?= e(base_url('tickets')) ?>" class="btn btn-outline-secondary btn-sm">View All Tickets</a>
+</div>
+
+<?php if (empty($recentTickets)): ?>
+    <div class="card-clean empty-state">
+        <p class="mb-2">No client support requests have been logged yet.</p>
+        <a href="<?= e(base_url('tickets/create')) ?>" class="btn btn-primary btn-sm">Log First Issue</a>
+    </div>
+<?php else: ?>
+    <div class="row g-3">
+        <?php foreach ($recentTickets as $ticket): ?>
+            <div class="col-md-6">
+                <div class="card-clean stat-card p-4 h-100 d-flex flex-column justify-content-between">
+                    <div>
+                        <div class="d-flex justify-content-between align-items-center gap-2 mb-2">
+                            <span class="badge text-bg-dark"><?= e($ticket['reference']) ?></span>
+                            <div class="d-flex gap-1">
+                                <span class="badge <?= e(priority_badge_class($ticket['priority'])) ?>">
+                                    <?= e($ticket['priority']) ?>
+                                </span>
+                                <span class="badge <?= e(status_badge_class($ticket['status'])) ?>">
+                                    <?= e($ticket['status']) ?>
+                                </span>
+                            </div>
+                        </div>
+                        <h3 class="h6 fw-bold mb-2">
+                            <a href="<?= e(base_url('tickets/show?id=' . $ticket['id'])) ?>" class="text-decoration-none text-dark">
+                                <?= e($ticket['subject']) ?>
+                            </a>
+                        </h3>
+                        <p class="small text-muted mb-3">
+                            <?= e(mb_strimwidth($ticket['description'], 0, 120, '...')) ?>
+                        </p>
+                    </div>
+                    <div class="d-flex justify-content-between align-items-center pt-3 border-top small">
+                        <div class="text-muted">
+                            <strong class="text-dark"><?= e($ticket['company_name']) ?></strong> &middot; <?= e($ticket['category']) ?>
+                        </div>
+                        <a href="<?= e(base_url('tickets/show?id=' . $ticket['id'])) ?>" class="btn btn-sm btn-outline-primary">
+                            Inspect Ticket
+                        </a>
+                    </div>
+                </div>
+            </div>
+        <?php endforeach; ?>
+    </div>
+<?php endif; ?>

@@ -1,0 +1,82 @@
+:root {
+    --mrkj-bg: #f8fafc;
+    --mrkj-surface: #ffffff;
+    --mrkj-border: #e2e8f0;
+    --mrkj-text: #0f172a;
+    --mrkj-muted: #64748b;
+    --mrkj-accent: #2563eb;
+    --mrkj-accent-dark: #1d4ed8;
+}
+
+body {
+    background-color: var(--mrkj-bg);
+    color: var(--mrkj-text);
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+}
+
+main {
+    flex: 1 0 auto;
+}
+
+.navbar-brand {
+    font-weight: 700;
+    letter-spacing: -0.02em;
+}
+
+.card-clean {
+    background-color: var(--mrkj-surface);
+    border: 1px solid var(--mrkj-border);
+    border-radius: 0.75rem;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+}
+
+.stat-card {
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.stat-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 16px rgba(15, 23, 42, 0.06);
+}
+
+.stat-value {
+    font-size: 1.875rem;
+    font-weight: 700;
+    line-height: 1.2;
+}
+
+.badge-priority-low {
+    background-color: #e2e8f0;
+    color: #334155;
+}
+
+.badge-priority-medium {
+    background-color: #dbeafe;
+    color: #1e40af;
+}
+
+.badge-priority-high {
+    background-color: #ffedd5;
+    color: #9a3412;
+}
+
+.badge-priority-critical {
+    background-color: #fee2e2;
+    color: #991b1b;
+}
+
+.table > :not(caption) > * > * {
+    padding-top: 0.875rem;
+    padding-bottom: 0.875rem;
+    vertical-align: middle;
+}
+
+.empty-state {
+    padding: 3rem 1.5rem;
+    text-align: center;
+    color: var(--mrkj-muted);
+}
+
