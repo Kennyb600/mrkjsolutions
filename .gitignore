@@ -5,9 +5,10 @@
 # Dependencies
 /vendor/
 
-# User uploads (keep directory structure via .gitkeep)
+# User uploads (keep directory structure and upload security rules)
 /public/uploads/*
 !/public/uploads/.gitkeep
+!/public/uploads/.htaccess
 
 # OS & IDE files
 .DS_Store
