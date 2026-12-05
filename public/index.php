@@ -145,12 +145,20 @@ try {
             (new AdminController())->users();
             break;
 
+        case '/admin/users/store':
+            (new AdminController())->storeUser();
+            break;
+
         case '/admin/users/role':
             (new AdminController())->updateUserRole();
             break;
 
         case '/admin/users/toggle-active':
             (new AdminController())->toggleUserActive();
+            break;
+
+        case '/admin/users/delete':
+            (new AdminController())->deleteUser();
             break;
 
         case '/admin/activity-log':

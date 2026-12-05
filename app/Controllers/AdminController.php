@@ -23,12 +23,118 @@ class AdminController
     {
         Auth::requireAdmin();
 
+        [$old, $errors] = Flash::pullFormState();
+
         View::render('admin/users', [
             'pageTitle' => 'User & Role Management',
             'activeNav' => 'users',
             'users' => $this->users->allWithTicketCounts(),
             'currentUserId' => Auth::id(),
+            'old' => $old,
+            'errors' => $errors,
         ]);
+    }
+
+    public function storeUser(): void
+    {
+        Auth::requireAdmin();
+
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST' || !verify_csrf_token($_POST['csrf_token'] ?? null)) {
+            Flash::set('danger', 'Invalid security token or request method.');
+            header('Location: ' . base_url('admin/users'));
+            exit;
+        }
+
+        $input = [
+            'name' => trim((string) ($_POST['name'] ?? '')),
+            'email' => trim((string) ($_POST['email'] ?? '')),
+            'company_name' => trim((string) ($_POST['company_name'] ?? '')),
+            'role' => (string) ($_POST['role'] ?? 'user'),
+        ];
+        $password = (string) ($_POST['password'] ?? '');
+
+        $validator = new Validator();
+        $validator->validateField('name', 'Full Name', $input['name'], ['required', 'min:2', 'max:80']);
+        $validator->validateField('email', 'Work Email', $input['email'], ['required', 'email', 'max:120']);
+        $validator->validateField('company_name', 'Company Name', $input['company_name'], ['required', 'min:2', 'max:80']);
+        $validator->validateField('role', 'Role', $input['role'], ['required', 'in:user,admin']);
+        $validator->validateField('password', 'Password', $password, ['required', 'min:8', 'max:72']);
+
+        $errors = $validator->errors();
+        if (!isset($errors['email']) && $this->users->findByEmail($input['email']) !== null) {
+            $errors['email'] = 'An account with this email address already exists.';
+        }
+
+        if (!empty($errors)) {
+            Flash::setFormState($input, $errors);
+            Flash::set('danger', 'Please review the highlighted fields and try again.');
+            header('Location: ' . base_url('admin/users'));
+            exit;
+        }
+
+        $this->users->create($input['name'], $input['email'], $input['company_name'], $password, $input['role']);
+        ActivityLogModel::record(
+            Auth::id(),
+            'USER_CREATED_BY_ADMIN',
+            'Created ' . $input['role'] . ' account for ' . $input['email']
+        );
+
+        Mailer::send(
+            $input['email'],
+            $input['name'],
+            'Your MRKJ Solutions Help Desk Account',
+            "Hello {$input['name']},\n\nAn administrator has created your MRKJ Solutions Help Desk account for {$input['company_name']}.\n\nEmail: {$input['email']}\nRole: {$input['role']}\n\nYou can now sign in at the support portal.\n\nRegards,\nMRKJ Solutions Support"
+        );
+
+        Flash::set('success', 'User account for ' . $input['name'] . ' created.');
+        header('Location: ' . base_url('admin/users'));
+        exit;
+    }
+
+    public function deleteUser(): void
+    {
+        Auth::requireAdmin();
+
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST' || !verify_csrf_token($_POST['csrf_token'] ?? null)) {
+            Flash::set('danger', 'Invalid security token or request method.');
+            header('Location: ' . base_url('admin/users'));
+            exit;
+        }
+
+        $targetId = filter_input(INPUT_POST, 'id', FILTER_VALIDATE_INT);
+        if (!$targetId || $targetId <= 0) {
+            Flash::set('danger', 'Invalid user identifier.');
+            header('Location: ' . base_url('admin/users'));
+            exit;
+        }
+
+        // Guard: prevent an admin from deleting their own account
+        if ($targetId === Auth::id()) {
+            Flash::set('warning', 'You cannot delete your own account.');
+            header('Location: ' . base_url('admin/users'));
+            exit;
+        }
+
+        $targetUser = $this->users->findById($targetId);
+        if ($targetUser === null) {
+            Flash::set('warning', 'User account not found.');
+            header('Location: ' . base_url('admin/users'));
+            exit;
+        }
+
+        if ($this->users->delete($targetId)) {
+            ActivityLogModel::record(
+                Auth::id(),
+                'USER_DELETED_BY_ADMIN',
+                'Deleted user account ' . $targetUser['email']
+            );
+            Flash::set('success', 'Removed user account for ' . $targetUser['name'] . '.');
+        } else {
+            Flash::set('warning', 'Unable to remove user account.');
+        }
+
+        header('Location: ' . base_url('admin/users'));
+        exit;
     }
 
     public function updateUserRole(): void

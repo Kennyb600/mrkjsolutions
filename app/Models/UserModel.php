@@ -77,12 +77,13 @@ class UserModel
     }
 
     /**
-     * Create a new regular user account linked to a client company.
+     * Create a new user account linked to a client company.
      */
-    public function create(string $name, string $email, string $companyName, string $plainPassword): int
+    public function create(string $name, string $email, string $companyName, string $plainPassword, string $role = 'user'): int
     {
         $clientModel = new ClientModel();
         $clientId = $clientModel->findOrCreateByName($companyName);
+        $safeRole = in_array($role, ['user', 'admin'], true) ? $role : 'user';
 
         $stmt = $this->db->prepare(
             'INSERT INTO users (client_id, name, email, password_hash, role, is_active) VALUES (:client_id, :name, :email, :password_hash, :role, 1)'
@@ -93,9 +94,16 @@ class UserModel
             ':name' => trim($name),
             ':email' => trim(mb_strtolower($email)),
             ':password_hash' => password_hash($plainPassword, PASSWORD_DEFAULT),
-            ':role' => 'user',
+            ':role' => $safeRole,
         ]);
 
         return (int) $this->db->lastInsertId();
+    }
+
+    public function delete(int $id): bool
+    {
+        $stmt = $this->db->prepare('DELETE FROM users WHERE id = :id');
+        $stmt->execute([':id' => $id]);
+        return $stmt->rowCount() > 0;
     }
 }
