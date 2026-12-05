@@ -1,11 +1,11 @@
 -- MRKJ Solutions Database Initialization Script
--- Normalized 4-table relational schema (MariaDB 10.4+ / MySQL 8.0+)
+-- Normalized 5-table relational schema (MariaDB 10.4+ / MySQL 8.0+)
+-- Note: Select your target database first in phpMyAdmin (e.g., InfinityFree prefixed DB or local mrkjsolutions_db).
 
-CREATE DATABASE IF NOT EXISTS `mrkjsolutions_db`
-  CHARACTER SET utf8mb4
-  COLLATE utf8mb4_unicode_ci;
-
-USE `mrkjsolutions_db`;
+-- CREATE DATABASE IF NOT EXISTS `mrkjsolutions_db`
+--   CHARACTER SET utf8mb4
+--   COLLATE utf8mb4_unicode_ci;
+-- USE `mrkjsolutions_db`;
 
 -- Drop tables in reverse dependency order for clean re-initialization
 DROP TABLE IF EXISTS `activity_logs`;
