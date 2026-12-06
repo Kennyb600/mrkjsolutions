@@ -63,7 +63,7 @@
                 </div>
             </div>
 
-            <?php if (Auth::isAdmin()): ?>
+            <?php if (Auth::isStaff()): ?>
                 <div class="col-md-6">
                     <label for="category_id" class="form-label fw-semibold">Category <span class="text-danger">*</span></label>
                     <select

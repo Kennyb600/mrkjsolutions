@@ -25,12 +25,19 @@ class HomeController
             return;
         }
 
-        $ownerScope = Auth::isAdmin() ? null : Auth::clientId();
+        $ownerScope = Auth::isStaff() ? null : Auth::clientId();
         $stats = $this->tickets->getStatistics($ownerScope);
         $recentTickets = array_slice($this->tickets->filter('', '', '', $ownerScope), 0, 4);
 
+        $pageTitle = 'My Support Dashboard';
+        if (Auth::isAdmin()) {
+            $pageTitle = 'Help Desk Administration Dashboard';
+        } elseif (Auth::isTechnician()) {
+            $pageTitle = 'Technician Support Dashboard';
+        }
+
         View::render('home/index', [
-            'pageTitle' => Auth::isAdmin() ? 'Developer Support Dashboard' : 'My Support Dashboard',
+            'pageTitle' => $pageTitle,
             'activeNav' => 'home',
             'stats' => $stats,
             'recentTickets' => $recentTickets,

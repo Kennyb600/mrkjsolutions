@@ -74,6 +74,19 @@ class Auth
         return (($_SESSION[self::SESSION_KEY]['role'] ?? '') === 'admin');
     }
 
+    public static function isTechnician(): bool
+    {
+        return (($_SESSION[self::SESSION_KEY]['role'] ?? '') === 'technician');
+    }
+
+    /**
+     * Returns true for Technicians and Help Desk Administrators.
+     */
+    public static function isStaff(): bool
+    {
+        return in_array($_SESSION[self::SESSION_KEY]['role'] ?? '', ['technician', 'admin'], true);
+    }
+
     public static function requireLogin(): void
     {
         if (!self::check()) {
@@ -83,19 +96,30 @@ class Auth
         }
     }
 
+    public static function requireStaff(): void
+    {
+        self::requireLogin();
+        if (!self::isStaff()) {
+            http_response_code(403);
+            Flash::set('danger', 'Access denied. Technician or Help Desk Administration privileges are required.');
+            header('Location: ' . base_url('tickets'));
+            exit;
+        }
+    }
+
     public static function requireAdmin(): void
     {
         self::requireLogin();
         if (!self::isAdmin()) {
             http_response_code(403);
-            Flash::set('danger', 'Access denied. Developer/administrator privileges are required.');
+            Flash::set('danger', 'Access denied. Help Desk Administration privileges are required.');
             header('Location: ' . base_url('tickets'));
             exit;
         }
     }
 
     /**
-     * Regular users may access tickets belonging to their company; administrators may access all tickets.
+     * Regular users may access tickets belonging to their company; Technicians and Help Desk Admins may access all tickets.
      */
     public static function canAccessTicket(array $ticket): bool
     {
@@ -103,7 +127,7 @@ class Auth
             return false;
         }
 
-        if (self::isAdmin()) {
+        if (self::isStaff()) {
             return true;
         }
 

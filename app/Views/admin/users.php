@@ -67,7 +67,8 @@
                 <label for="user-role" class="form-label small fw-semibold">Role <span class="text-danger">*</span></label>
                 <select id="user-role" name="role" class="form-select <?= has_error('role', $errors) ? 'is-invalid' : '' ?>" required>
                     <option value="user" <?= old('role', $old, 'user') === 'user' ? 'selected' : '' ?>>Client (user)</option>
-                    <option value="admin" <?= old('role', $old) === 'admin' ? 'selected' : '' ?>>Developer / Admin (admin)</option>
+                    <option value="technician" <?= old('role', $old) === 'technician' ? 'selected' : '' ?>>Technician / Officer (technician)</option>
+                    <option value="admin" <?= old('role', $old) === 'admin' ? 'selected' : '' ?>>Help Desk Administration (admin)</option>
                 </select>
                 <div class="invalid-feedback">
                     <?= e(has_error('role', $errors) ? error_for('role', $errors) : 'Please select a role.') ?>
@@ -120,7 +121,7 @@
                     <?php
                     $isSelf = ((int) $user['id'] === (int) $currentUserId);
                     $isActive = ((int) $user['is_active'] === 1);
-                    $isAdminRole = ($user['role'] === 'admin');
+                    $userRole = $user['role'];
                     ?>
                     <tr>
                         <td class="ps-4">
@@ -129,9 +130,13 @@
                         </td>
                         <td><?= e($user['company_name']) ?></td>
                         <td>
-                            <span class="badge <?= $isAdminRole ? 'text-bg-warning' : 'text-bg-secondary' ?>">
-                                <?= $isAdminRole ? 'Admin' : 'Client' ?>
-                            </span>
+                            <?php if ($userRole === 'admin'): ?>
+                                <span class="badge text-bg-warning">Help Desk Admin</span>
+                            <?php elseif ($userRole === 'technician'): ?>
+                                <span class="badge text-bg-info">Technician</span>
+                            <?php else: ?>
+                                <span class="badge text-bg-secondary">Client</span>
+                            <?php endif; ?>
                         </td>
                         <td>
                             <span class="badge <?= $isActive ? 'text-bg-success' : 'text-bg-danger' ?>">
@@ -144,13 +149,15 @@
                                 <span class="small text-muted fst-italic">Current Session</span>
                             <?php else: ?>
                                 <div class="d-inline-flex flex-wrap justify-content-end gap-2">
-                                    <form method="POST" action="<?= e(base_url('admin/users/role')) ?>">
+                                    <form method="POST" action="<?= e(base_url('admin/users/role')) ?>" class="d-inline-flex gap-1">
                                         <input type="hidden" name="csrf_token" value="<?= e(csrf_token()) ?>">
                                         <input type="hidden" name="id" value="<?= e((string) $user['id']) ?>">
-                                        <input type="hidden" name="role" value="<?= $isAdminRole ? 'user' : 'admin' ?>">
-                                        <button type="submit" class="btn btn-sm btn-outline-primary">
-                                            <?= $isAdminRole ? 'Demote to Client' : 'Promote to Admin' ?>
-                                        </button>
+                                        <select name="role" class="form-select form-select-sm" aria-label="Role for <?= e($user['name']) ?>">
+                                            <option value="user" <?= $userRole === 'user' ? 'selected' : '' ?>>Client</option>
+                                            <option value="technician" <?= $userRole === 'technician' ? 'selected' : '' ?>>Technician</option>
+                                            <option value="admin" <?= $userRole === 'admin' ? 'selected' : '' ?>>Help Desk Admin</option>
+                                        </select>
+                                        <button type="submit" class="btn btn-sm btn-outline-primary">Save</button>
                                     </form>
 
                                     <form method="POST" action="<?= e(base_url('admin/users/toggle-active')) ?>" onsubmit="return confirm('Are you sure you want to <?= $isActive ? 'deactivate' : 'reactivate' ?> this account?');">

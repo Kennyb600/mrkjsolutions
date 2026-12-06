@@ -46,12 +46,12 @@ class UserModel
     }
 
     /**
-     * Return all active developer/admin accounts for ticket assignment.
+     * Return all active Technicians and Help Desk Administrators for ticket assignment.
      */
-    public function admins(): array
+    public function staff(): array
     {
         $stmt = $this->db->query(
-            'SELECT id, name, email FROM users WHERE role = "admin" AND is_active = 1 ORDER BY name ASC'
+            'SELECT id, name, email, role FROM users WHERE role IN ("technician", "admin") AND is_active = 1 ORDER BY role DESC, name ASC'
         );
         return $stmt->fetchAll();
     }
@@ -94,7 +94,7 @@ class UserModel
     {
         $clientModel = new ClientModel();
         $clientId = $clientModel->findOrCreateByName($companyName);
-        $safeRole = in_array($role, ['user', 'admin'], true) ? $role : 'user';
+        $safeRole = in_array($role, ['user', 'technician', 'admin'], true) ? $role : 'user';
 
         $stmt = $this->db->prepare(
             'INSERT INTO users (client_id, name, email, password_hash, role, is_active) VALUES (:client_id, :name, :email, :password_hash, :role, 1)'

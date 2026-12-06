@@ -63,13 +63,18 @@
             <?php else: ?>
                 <div class="d-flex flex-column gap-3 mb-4">
                     <?php foreach ($comments as $comment): ?>
-                        <?php $isDev = ($comment['author_role'] === 'admin'); ?>
-                        <div class="p-3 rounded border <?= $isDev ? 'bg-light border-primary-subtle' : 'bg-white' ?>">
+                        <?php
+                        $isStaffReply = in_array($comment['author_role'], ['admin', 'technician'], true);
+                        $roleBadge = $comment['author_role'] === 'admin'
+                            ? 'Help Desk Admin'
+                            : ($comment['author_role'] === 'technician' ? 'Technician' : $comment['author_company']);
+                        ?>
+                        <div class="p-3 rounded border <?= $isStaffReply ? 'bg-light border-primary-subtle' : 'bg-white' ?>">
                             <div class="d-flex justify-content-between align-items-center gap-2 mb-1">
                                 <div class="small fw-semibold">
                                     <?= e($comment['author_name']) ?>
-                                    <span class="badge <?= $isDev ? 'text-bg-primary' : 'text-bg-secondary' ?> ms-1">
-                                        <?= $isDev ? 'Developer' : e($comment['author_company']) ?>
+                                    <span class="badge <?= $isStaffReply ? 'text-bg-primary' : 'text-bg-secondary' ?> ms-1">
+                                        <?= e($roleBadge) ?>
                                     </span>
                                 </div>
                                 <span class="small text-muted"><?= e(format_date($comment['created_at'])) ?></span>
@@ -105,10 +110,10 @@
     </div>
 
     <div class="col-lg-5">
-        <?php if (Auth::isAdmin()): ?>
-            <!-- Developer Triage & Status Update Form (Admin Only) -->
+        <?php if (Auth::isStaff()): ?>
+            <!-- Officer / Help Desk Triage & Assignment Form -->
             <div class="card-clean p-4 mb-4">
-                <h2 class="h6 text-uppercase text-muted fw-semibold mb-3">Developer Triage &amp; Assignment</h2>
+                <h2 class="h6 text-uppercase text-muted fw-semibold mb-3">Support Officer Triage &amp; Assignment</h2>
                 <form method="POST" action="<?= e(base_url('tickets/update-status')) ?>">
                     <input type="hidden" name="csrf_token" value="<?= e(csrf_token()) ?>">
                     <input type="hidden" name="id" value="<?= e((string) $ticket['id']) ?>">
@@ -148,12 +153,12 @@
                             </select>
                         </div>
                         <div class="col-sm-6">
-                            <label for="assigned-to" class="form-label small fw-semibold">Assigned Developer</label>
+                            <label for="assigned-to" class="form-label small fw-semibold">Assigned Officer</label>
                             <select id="assigned-to" name="assigned_to" class="form-select">
                                 <option value="">Unassigned</option>
-                                <?php foreach ($admins as $adminUser): ?>
-                                    <option value="<?= e((string) $adminUser['id']) ?>" <?= (int) ($ticket['assigned_to'] ?? 0) === (int) $adminUser['id'] ? 'selected' : '' ?>>
-                                        <?= e($adminUser['name']) ?>
+                                <?php foreach ($staffMembers as $staffUser): ?>
+                                    <option value="<?= e((string) $staffUser['id']) ?>" <?= (int) ($ticket['assigned_to'] ?? 0) === (int) $staffUser['id'] ? 'selected' : '' ?>>
+                                        <?= e($staffUser['name']) ?>
                                     </option>
                                 <?php endforeach; ?>
                             </select>

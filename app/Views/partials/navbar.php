@@ -54,9 +54,13 @@
                     </a>
                     <span class="text-light small ms-2">
                         <?= e($currentUser['name'] ?? '') ?>
-                        <span class="badge <?= Auth::isAdmin() ? 'text-bg-warning' : 'text-bg-secondary' ?> ms-1">
-                            <?= Auth::isAdmin() ? 'Admin' : 'Client' ?>
-                        </span>
+                        <?php if (Auth::isAdmin()): ?>
+                            <span class="badge text-bg-warning ms-1">Help Desk Admin</span>
+                        <?php elseif (Auth::isTechnician()): ?>
+                            <span class="badge text-bg-info ms-1">Technician</span>
+                        <?php else: ?>
+                            <span class="badge text-bg-secondary ms-1">Client</span>
+                        <?php endif; ?>
                     </span>
                     <form method="POST" action="<?= e(base_url('logout')) ?>" class="d-inline ms-1">
                         <input type="hidden" name="csrf_token" value="<?= e(csrf_token()) ?>">

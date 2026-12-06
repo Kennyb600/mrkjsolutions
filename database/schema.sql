@@ -41,7 +41,7 @@ CREATE TABLE `users` (
     `name` VARCHAR(80) NOT NULL,
     `email` VARCHAR(120) NOT NULL,
     `password_hash` VARCHAR(255) NOT NULL,
-    `role` ENUM('user', 'admin') NOT NULL DEFAULT 'user',
+    `role` ENUM('user', 'technician', 'admin') NOT NULL DEFAULT 'user',
     `is_active` TINYINT(1) NOT NULL DEFAULT 1,
     `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     PRIMARY KEY (`id`),
@@ -143,23 +143,24 @@ INSERT INTO `categories` (`id`, `name`, `description`) VALUES
 
 -- Seed demonstration accounts (password for all demo accounts: Password123!)
 INSERT INTO `users` (`id`, `client_id`, `name`, `email`, `password_hash`, `role`) VALUES
-(1, 1, 'Alex Mercer (Lead Dev)', 'admin@mrkjsolutions.local', '$2y$10$BuLSRei/rJ6kz78IJcFdT.Xl8xnnboPsVii5gwrka9xRs.62qkV5S', 'admin'),
+(1, 1, 'Alex Mercer (Help Desk Admin)', 'admin@mrkjsolutions.local', '$2y$10$BuLSRei/rJ6kz78IJcFdT.Xl8xnnboPsVii5gwrka9xRs.62qkV5S', 'admin'),
 (2, 2, 'Jordan Blake', 'j.blake@acmelogistics.com', '$2y$10$BuLSRei/rJ6kz78IJcFdT.Xl8xnnboPsVii5gwrka9xRs.62qkV5S', 'user'),
-(3, 3, 'Elena Rostova', 'elena@northstarretail.io', '$2y$10$BuLSRei/rJ6kz78IJcFdT.Xl8xnnboPsVii5gwrka9xRs.62qkV5S', 'user');
+(3, 3, 'Elena Rostova', 'elena@northstarretail.io', '$2y$10$BuLSRei/rJ6kz78IJcFdT.Xl8xnnboPsVii5gwrka9xRs.62qkV5S', 'user'),
+(4, 1, 'Samira Patel (Technician)', 'tech@mrkjsolutions.local', '$2y$10$BuLSRei/rJ6kz78IJcFdT.Xl8xnnboPsVii5gwrka9xRs.62qkV5S', 'technician');
 
 -- Seed demonstration support tickets
 INSERT INTO `tickets` (`id`, `user_id`, `client_id`, `category_id`, `assigned_to`, `reference`, `subject`, `priority`, `status`, `requester_name`, `requester_email`, `description`, `resolution_note`, `created_at`) VALUES
-(1001, 2, 2, 2, 1, 'MRKJ-1001', 'Webhook payload signature verification failing on v2.4', 'Critical', 'In Progress', 'Jordan Blake', 'j.blake@acmelogistics.com', 'Since upgrading to API v2.4, our HMAC-SHA256 webhook verification rejects order-sync events with HTTP 401.', 'Investigating header canonicalization changes in v2.4 webhook dispatcher.', '2026-11-20 09:15:00'),
-(1002, 3, 3, 1, 1, 'MRKJ-1002', 'Exported monthly invoice CSV drops leading zeros in ZIP codes', 'High', 'Waiting on Client', 'Elena Rostova', 'elena@northstarretail.io', 'When downloading billing summaries from the reporting tab, 5-digit East Coast postal codes are truncated to 4 digits.', NULL, '2026-11-20 11:40:00'),
+(1001, 2, 2, 2, 4, 'MRKJ-1001', 'Webhook payload signature verification failing on v2.4', 'Critical', 'In Progress', 'Jordan Blake', 'j.blake@acmelogistics.com', 'Since upgrading to API v2.4, our HMAC-SHA256 webhook verification rejects order-sync events with HTTP 401.', 'Investigating header canonicalization changes in v2.4 webhook dispatcher.', '2026-11-20 09:15:00'),
+(1002, 3, 3, 1, 4, 'MRKJ-1002', 'Exported monthly invoice CSV drops leading zeros in ZIP codes', 'High', 'Waiting on Client', 'Elena Rostova', 'elena@northstarretail.io', 'When downloading billing summaries from the reporting tab, 5-digit East Coast postal codes are truncated to 4 digits.', NULL, '2026-11-20 11:40:00'),
 (1003, 2, 2, 3, NULL, 'MRKJ-1003', 'Dashboard analytics query times out for >50k records', 'High', 'Open', 'Jordan Blake', 'j.blake@acmelogistics.com', 'Filtering the annual audit log beyond 90 days causes a 30-second gateway timeout on the client portal.', NULL, '2026-11-20 14:22:00'),
-(1004, 3, 3, 4, 1, 'MRKJ-1004', 'Mobile navigation drawer overlaps filter dropdown on iOS Safari', 'Medium', 'Resolved', 'Elena Rostova', 'elena@northstarretail.io', 'On iOS Safari, opening the filter dropdown sits behind the collapsed navbar drawer.', 'Fixed z-index stacking context on the responsive navbar collapse so dropdown menus remain clickable.', '2026-11-19 16:05:00'),
+(1004, 3, 3, 4, 4, 'MRKJ-1004', 'Mobile navigation drawer overlaps filter dropdown on iOS Safari', 'Medium', 'Resolved', 'Elena Rostova', 'elena@northstarretail.io', 'On iOS Safari, opening the filter dropdown sits behind the collapsed navbar drawer.', 'Fixed z-index stacking context on the responsive navbar collapse so dropdown menus remain clickable.', '2026-11-19 16:05:00'),
 (1005, 2, 2, 5, 1, 'MRKJ-1005', 'SSO SAML metadata certificate renewal for tenant portal', 'Low', 'Closed', 'Jordan Blake', 'j.blake@acmelogistics.com', 'Uploaded updated IdP public certificate and needs verification across staging and production.', 'Confirmed new SAML certificate and verified single sign-on login flow.', '2026-11-19 10:30:00');
 
 -- Seed two-way conversation comments
 INSERT INTO `ticket_comments` (`ticket_id`, `user_id`, `message`, `created_at`) VALUES
-(1001, 1, 'Hi Jordan, I am reviewing your webhook logs now. Could you confirm if you are using the raw request body before JSON decoding?', '2026-11-20 09:45:00'),
+(1001, 4, 'Hi Jordan, I am reviewing your webhook logs now. Could you confirm if you are using the raw request body before JSON decoding?', '2026-11-20 09:45:00'),
 (1001, 2, 'Yes, we pass php://input directly into hash_hmac("sha256", ...), and it worked fine on v2.3.', '2026-11-20 10:05:00'),
-(1002, 1, 'Hi Elena, are you opening the CSV in Microsoft Excel directly, or inspecting it in a text editor? Excel sometimes strips leading zeros visually.', '2026-11-20 12:10:00');
+(1002, 4, 'Hi Elena, are you opening the CSV in Microsoft Excel directly, or inspecting it in a text editor? Excel sometimes strips leading zeros visually.', '2026-11-20 12:10:00');
 
 -- Seed initial activity log entries
 INSERT INTO `activity_logs` (`user_id`, `action`, `details`, `ip_address`, `created_at`) VALUES

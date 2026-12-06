@@ -57,7 +57,7 @@ class AdminController
         $validator->validateField('name', 'Full Name', $input['name'], ['required', 'min:2', 'max:80']);
         $validator->validateField('email', 'Work Email', $input['email'], ['required', 'email', 'max:120']);
         $validator->validateField('company_name', 'Company Name', $input['company_name'], ['required', 'min:2', 'max:80']);
-        $validator->validateField('role', 'Role', $input['role'], ['required', 'in:user,admin']);
+        $validator->validateField('role', 'Role', $input['role'], ['required', 'in:user,technician,admin']);
         $validator->validateField('password', 'Password', $password, ['required', 'min:8', 'max:72']);
 
         $errors = $validator->errors();
@@ -150,7 +150,7 @@ class AdminController
         $targetId = filter_input(INPUT_POST, 'id', FILTER_VALIDATE_INT);
         $newRole = (string) ($_POST['role'] ?? '');
 
-        if (!$targetId || $targetId <= 0 || !in_array($newRole, ['user', 'admin'], true)) {
+        if (!$targetId || $targetId <= 0 || !in_array($newRole, ['user', 'technician', 'admin'], true)) {
             Flash::set('danger', 'Invalid user or role selection.');
             header('Location: ' . base_url('admin/users'));
             exit;

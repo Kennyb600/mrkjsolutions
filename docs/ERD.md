@@ -32,7 +32,7 @@ erDiagram
         varchar name
         varchar email UK
         varchar password_hash
-        enum role "user | admin"
+        enum role "user | technician | admin"
         tinyint is_active
         datetime created_at
     }

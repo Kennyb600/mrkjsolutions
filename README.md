@@ -49,9 +49,10 @@ All seeded accounts use the password: `Password123!`
 
 | Role | Email | Capabilities |
 | :--- | :--- | :--- |
-| `admin` (Developer) | `admin@mrkjsolutions.local` | View, triage, resolve, edit, and delete all tickets; manage categories, users/roles, CSV import/export, and activity logs |
-| `user` (Client) | `j.blake@acmelogistics.com` | Log tickets with screenshots; view, edit, and delete only Acme Logistics tickets |
-| `user` (Client) | `elena@northstarretail.io` | Log tickets with screenshots; view, edit, and delete only Northstar Retail tickets |
+| `admin` (Help Desk Administration) | `admin@mrkjsolutions.local` | Full system access: triage/resolve tickets, manage categories, users/roles, CSV import/export, and activity logs |
+| `technician` (Technician / Support Officer) | `tech@mrkjsolutions.local` | View all client tickets, assign/triage/resolve issues, and reply in ticket threads |
+| `user` (Client) | `j.blake@acmelogistics.com` | Log tickets with screenshots; view, edit, delete, and reply on Acme Logistics tickets |
+| `user` (Client) | `elena@northstarretail.io` | Log tickets with screenshots; view, edit, delete, and reply on Northstar Retail tickets |
 
 ## Implemented Features & Enhancements
 - **Core CRUD & Workflow:** Card-based developer/client dashboard, ticket creation with optional screenshot upload, editing, developer triage/resolution notes, and `POST`-only deletion.

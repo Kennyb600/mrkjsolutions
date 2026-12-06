@@ -36,7 +36,7 @@ class TicketController
         $status = (string) ($_GET['status'] ?? '');
         $priority = (string) ($_GET['priority'] ?? '');
 
-        $ownerScope = Auth::isAdmin() ? null : Auth::clientId();
+        $ownerScope = Auth::isStaff() ? null : Auth::clientId();
         $filteredTickets = $this->tickets->filter($keyword, $status, $priority, $ownerScope);
 
         View::render('tickets/index', [
@@ -85,9 +85,9 @@ class TicketController
             'ticket' => $ticket,
             'statuses' => TicketRepository::STATUSES,
             'priorities' => TicketRepository::PRIORITIES,
-            'categories' => Auth::isAdmin() ? $this->categories->all() : [],
+            'categories' => Auth::isStaff() ? $this->categories->all() : [],
             'comments' => $this->comments->forTicket($id),
-            'admins' => Auth::isAdmin() ? $this->users->admins() : [],
+            'staffMembers' => Auth::isStaff() ? $this->users->staff() : [],
         ]);
     }
 
@@ -130,15 +130,15 @@ class TicketController
             exit;
         }
 
-        $isAdmin = Auth::isAdmin();
+        $isStaff = Auth::isStaff();
         $defaultCategoryId = $this->getDefaultCategoryId();
 
         $input = [
             'requester_name' => (string) ($_POST['requester_name'] ?? ''),
             'requester_email' => (string) ($_POST['requester_email'] ?? ''),
             'company_name' => (string) ($_POST['company_name'] ?? ''),
-            'category_id' => $isAdmin ? (string) ($_POST['category_id'] ?? '') : (string) $defaultCategoryId,
-            'priority' => $isAdmin ? (string) ($_POST['priority'] ?? '') : 'Medium',
+            'category_id' => $isStaff ? (string) ($_POST['category_id'] ?? '') : (string) $defaultCategoryId,
+            'priority' => $isStaff ? (string) ($_POST['priority'] ?? '') : 'Medium',
             'subject' => (string) ($_POST['subject'] ?? ''),
             'description' => (string) ($_POST['description'] ?? ''),
         ];
@@ -147,7 +147,7 @@ class TicketController
         $validator->validateField('requester_name', 'Contact Name', $input['requester_name'], ['required', 'min:2', 'max:80']);
         $validator->validateField('requester_email', 'Work Email', $input['requester_email'], ['required', 'email', 'max:120']);
         $validator->validateField('company_name', 'Company Name', $input['company_name'], ['required', 'min:2', 'max:80']);
-        if ($isAdmin) {
+        if ($isStaff) {
             $validator->validateField('category_id', 'Category', $input['category_id'], ['required']);
             $validator->validateField('priority', 'Priority', $input['priority'], [
                 'required',
@@ -162,7 +162,7 @@ class TicketController
         $errors = $validator->errors();
 
         $categoryId = (int) $input['category_id'];
-        if ($isAdmin && !isset($errors['category_id']) && ($categoryId <= 0 || $this->categories->findById($categoryId) === null)) {
+        if ($isStaff && !isset($errors['category_id']) && ($categoryId <= 0 || $this->categories->findById($categoryId) === null)) {
             $errors['category_id'] = 'Please select a valid Category.';
         }
 
@@ -213,7 +213,7 @@ class TicketController
 
     public function updateStatus(): void
     {
-        Auth::requireAdmin();
+        Auth::requireStaff();
 
         if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
             header('Location: ' . base_url('tickets'));
@@ -264,7 +264,7 @@ class TicketController
 
         if ($assignedTo !== null) {
             $assignee = $this->users->findById($assignedTo);
-            if ($assignee === null || $assignee['role'] !== 'admin') {
+            if ($assignee === null || !in_array($assignee['role'], ['technician', 'admin'], true)) {
                 $assignedTo = null;
             }
         }
@@ -357,13 +357,13 @@ class TicketController
         $senderName = $currentUser['name'] ?? 'User';
         $mailSent = false;
 
-        if (Auth::isAdmin()) {
-            // Developer replied -> notify client requester
+        if (Auth::isStaff()) {
+            // Technician or Help Desk Admin replied -> notify client requester
             $body = "Hello {$ticket['requester_name']},\n\n{$senderName} posted a reply on your support ticket {$ticket['reference']} ({$ticket['subject']}):\n\n\"" . trim($message) . "\"\n\nSign in to reply in the portal.\n\nRegards,\nMRKJ Solutions Support";
-            $res = Mailer::send($ticket['requester_email'], $ticket['requester_name'], "[{$ticket['reference']}] New Developer Reply", $body);
+            $res = Mailer::send($ticket['requester_email'], $ticket['requester_name'], "[{$ticket['reference']}] New Support Reply", $body);
             $mailSent = $res['sent'];
         } elseif (!empty($ticket['assigned_email'])) {
-            // Client replied -> notify assigned developer
+            // Client replied -> notify assigned technician/officer
             $body = "Hello {$ticket['assigned_name']},\n\n{$senderName} ({$ticket['company_name']}) replied on ticket {$ticket['reference']} ({$ticket['subject']}):\n\n\"" . trim($message) . "\"\n\nRegards,\nMRKJ Solutions Support";
             $res = Mailer::send($ticket['assigned_email'], $ticket['assigned_name'], "[{$ticket['reference']}] New Client Reply", $body);
             $mailSent = $res['sent'];
@@ -451,14 +451,14 @@ class TicketController
             exit;
         }
 
-        $isAdmin = Auth::isAdmin();
+        $isStaff = Auth::isStaff();
 
         $input = [
             'requester_name' => (string) ($_POST['requester_name'] ?? ''),
             'requester_email' => (string) ($_POST['requester_email'] ?? ''),
             'company_name' => (string) ($_POST['company_name'] ?? ''),
-            'category_id' => $isAdmin ? (string) ($_POST['category_id'] ?? '') : (string) $existing['category_id'],
-            'priority' => $isAdmin ? (string) ($_POST['priority'] ?? '') : (string) $existing['priority'],
+            'category_id' => $isStaff ? (string) ($_POST['category_id'] ?? '') : (string) $existing['category_id'],
+            'priority' => $isStaff ? (string) ($_POST['priority'] ?? '') : (string) $existing['priority'],
             'subject' => (string) ($_POST['subject'] ?? ''),
             'description' => (string) ($_POST['description'] ?? ''),
         ];
@@ -467,7 +467,7 @@ class TicketController
         $validator->validateField('requester_name', 'Contact Name', $input['requester_name'], ['required', 'min:2', 'max:80']);
         $validator->validateField('requester_email', 'Work Email', $input['requester_email'], ['required', 'email', 'max:120']);
         $validator->validateField('company_name', 'Company Name', $input['company_name'], ['required', 'min:2', 'max:80']);
-        if ($isAdmin) {
+        if ($isStaff) {
             $validator->validateField('category_id', 'Category', $input['category_id'], ['required']);
             $validator->validateField('priority', 'Priority', $input['priority'], [
                 'required',
@@ -479,7 +479,7 @@ class TicketController
 
         $errors = $validator->errors();
         $categoryId = (int) $input['category_id'];
-        if ($isAdmin && !isset($errors['category_id']) && ($categoryId <= 0 || $this->categories->findById($categoryId) === null)) {
+        if ($isStaff && !isset($errors['category_id']) && ($categoryId <= 0 || $this->categories->findById($categoryId) === null)) {
             $errors['category_id'] = 'Please select a valid Category.';
         }
 
