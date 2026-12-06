@@ -133,12 +133,13 @@ INSERT INTO `clients` (`id`, `name`) VALUES
 
 -- Seed software issue categories
 INSERT INTO `categories` (`id`, `name`, `description`) VALUES
-(1, 'Bug / Defect', 'Application errors, crashes, or unexpected behavior'),
-(2, 'API / Integration', 'REST endpoints, webhooks, and third-party sync issues'),
-(3, 'Performance', 'Slow queries, timeouts, or high resource usage'),
-(4, 'UI / UX', 'Layout, responsiveness, or accessibility issues'),
-(5, 'Account & Access', 'Authentication, SSO, permissions, or billing access'),
-(6, 'Feature Request', 'New capability or workflow enhancement requests');
+(1, 'Software Bug', 'Something in the software is broken, crashing, or giving an error'),
+(2, 'Data & Integrations', 'Issues with CSV exports, imports, or connecting other tools'),
+(3, 'Slow Performance', 'Pages, reports, or exports taking too long to load'),
+(4, 'Screen & Layout Issue', 'Buttons, menus, or pages not displaying properly on desktop or mobile'),
+(5, 'Login & Account Access', 'Password resets, permissions, or trouble signing in'),
+(6, 'New Feature Request', 'Suggestions for new tools or improvements'),
+(7, 'Pending Triage', 'New requests awaiting developer review and categorization');
 
 -- Seed demonstration accounts (password for all demo accounts: Password123!)
 INSERT INTO `users` (`id`, `client_id`, `name`, `email`, `password_hash`, `role`) VALUES

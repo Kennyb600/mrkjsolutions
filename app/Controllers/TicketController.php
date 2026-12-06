@@ -600,11 +600,16 @@ class TicketController
      */
     private function getDefaultCategoryId(): int
     {
+        $pending = $this->categories->findByName('Pending Triage');
+        if ($pending !== null) {
+            return (int) $pending['id'];
+        }
+
         $all = $this->categories->all();
         if (!empty($all)) {
             return (int) $all[0]['id'];
         }
 
-        return $this->categories->create('General / Triage', 'Default category awaiting developer triage');
+        return $this->categories->create('Pending Triage', 'New requests awaiting developer review and categorization');
     }
 }
