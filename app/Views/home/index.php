@@ -53,7 +53,8 @@
 
 <?php if (empty($recentTickets)): ?>
     <div class="card-clean empty-state">
-        <p class="mb-2">No client support requests have been logged yet.</p>
+        <p class="h6 text-dark mb-1">Welcome to MRKJ Solutions Help Desk</p>
+        <p class="small mb-3">No support tickets have been logged for your company yet. Submit your first issue to start collaborating with our developers.</p>
         <a href="<?= e(base_url('tickets/create')) ?>" class="btn btn-primary btn-sm">Log First Issue</a>
     </div>
 <?php else: ?>
@@ -82,13 +83,17 @@
                             <?= e(mb_strimwidth($ticket['description'], 0, 120, '...')) ?>
                         </p>
                     </div>
-                    <div class="d-flex justify-content-between align-items-center pt-3 border-top small">
-                        <div class="text-muted">
-                            <strong class="text-dark"><?= e($ticket['company_name']) ?></strong> &middot; <?= e($ticket['category']) ?>
+                    <div class="pt-3 border-top small">
+                        <div class="d-flex justify-content-between text-muted mb-2">
+                            <span><strong class="text-dark"><?= e($ticket['company_name']) ?></strong> &middot; <?= e($ticket['category']) ?></span>
+                            <span><?= e((string) ($ticket['comment_count'] ?? 0)) ?> replies</span>
                         </div>
-                        <a href="<?= e(base_url('tickets/show?id=' . $ticket['id'])) ?>" class="btn btn-sm btn-outline-primary">
-                            Inspect Ticket
-                        </a>
+                        <div class="d-flex justify-content-between align-items-center">
+                            <span class="text-muted">Assigned: <strong class="text-dark"><?= e($ticket['assigned_name'] ?? 'Unassigned') ?></strong></span>
+                            <a href="<?= e(base_url('tickets/show?id=' . $ticket['id'])) ?>" class="btn btn-sm btn-outline-primary">
+                                Open Thread
+                            </a>
+                        </div>
                     </div>
                 </div>
             </div>

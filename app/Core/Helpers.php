@@ -86,6 +86,7 @@ function status_badge_class(string $status): string
     $map = [
         'Open' => 'text-bg-primary',
         'In Progress' => 'text-bg-warning',
+        'Waiting on Client' => 'text-bg-info',
         'Resolved' => 'text-bg-success',
         'Closed' => 'text-bg-secondary',
     ];

@@ -46,6 +46,17 @@ class UserModel
     }
 
     /**
+     * Return all active developer/admin accounts for ticket assignment.
+     */
+    public function admins(): array
+    {
+        $stmt = $this->db->query(
+            'SELECT id, name, email FROM users WHERE role = "admin" AND is_active = 1 ORDER BY name ASC'
+        );
+        return $stmt->fetchAll();
+    }
+
+    /**
      * List all registered users with their company name and ticket counts.
      */
     public function allWithTicketCounts(): array

@@ -8,7 +8,7 @@ declare(strict_types=1);
 class TicketRepository
 {
     public const PRIORITIES = ['Low', 'Medium', 'High', 'Critical'];
-    public const STATUSES = ['Open', 'In Progress', 'Resolved', 'Closed'];
+    public const STATUSES = ['Open', 'In Progress', 'Waiting on Client', 'Resolved', 'Closed'];
 
     /** @var PDO */
     private $db;
@@ -19,14 +19,17 @@ class TicketRepository
     }
 
     /**
-     * Return tickets joined with client company and category, filtered by keyword/status/priority/company.
+     * Return tickets joined with client company, category, assignee, and reply count.
      */
     public function filter(string $keyword = '', string $status = '', string $priority = '', ?int $ownerClientId = null): array
     {
-        $sql = 'SELECT t.*, c.name AS company_name, cat.name AS category
+        $sql = 'SELECT t.*, c.name AS company_name, cat.name AS category,
+                       assignee.name AS assigned_name,
+                       (SELECT COUNT(*) FROM ticket_comments tc WHERE tc.ticket_id = t.id) AS comment_count
                 FROM tickets t
                 INNER JOIN clients c ON t.client_id = c.id
                 INNER JOIN categories cat ON t.category_id = cat.id
+                LEFT JOIN users assignee ON t.assigned_to = assignee.id
                 WHERE 1=1';
         $params = [];
 
@@ -65,14 +68,16 @@ class TicketRepository
     }
 
     /**
-     * Find a single ticket by numeric ID, including its client and category names.
+     * Find a single ticket by numeric ID, including client, category, and assigned developer details.
      */
     public function findById(int $id): ?array
     {
-        $sql = 'SELECT t.*, c.name AS company_name, cat.name AS category
+        $sql = 'SELECT t.*, c.name AS company_name, cat.name AS category,
+                       assignee.name AS assigned_name, assignee.email AS assigned_email
                 FROM tickets t
                 INNER JOIN clients c ON t.client_id = c.id
                 INNER JOIN categories cat ON t.category_id = cat.id
+                LEFT JOIN users assignee ON t.assigned_to = assignee.id
                 WHERE t.id = :id
                 LIMIT 1';
 
@@ -121,17 +126,23 @@ class TicketRepository
     }
 
     /**
-     * Update a ticket's status, priority, and developer resolution note.
+     * Update a ticket's status, priority, assigned developer, and resolution note.
      */
-    public function updateStatus(int $id, string $status, string $priority, string $resolutionNote = ''): bool
+    public function updateStatus(int $id, string $status, string $priority, string $resolutionNote = '', ?int $assignedTo = null): bool
     {
         $stmt = $this->db->prepare(
-            'UPDATE tickets SET status = :status, priority = :priority, resolution_note = :resolution_note WHERE id = :id'
+            'UPDATE tickets
+             SET status = :status,
+                 priority = :priority,
+                 assigned_to = :assigned_to,
+                 resolution_note = :resolution_note
+             WHERE id = :id'
         );
 
         $stmt->execute([
             ':status' => $status,
             ':priority' => $priority,
+            ':assigned_to' => $assignedTo,
             ':resolution_note' => trim($resolutionNote),
             ':id' => $id,
         ]);

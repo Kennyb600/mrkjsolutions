@@ -104,14 +104,18 @@
                         </p>
                     </div>
                     <div class="pt-3 border-top">
-                        <div class="d-flex justify-content-between align-items-center small text-muted mb-2">
+                        <div class="d-flex justify-content-between align-items-center small text-muted mb-1">
                             <span class="fw-semibold text-dark"><?= e($ticket['company_name']) ?></span>
                             <span><?= e($ticket['category']) ?></span>
                         </div>
+                        <div class="d-flex justify-content-between align-items-center small text-muted mb-2">
+                            <span>Owner: <?= e($ticket['assigned_name'] ?? 'Unassigned') ?></span>
+                            <span><?= e((string) ($ticket['comment_count'] ?? 0)) ?> replies</span>
+                        </div>
                         <div class="d-flex justify-content-between align-items-center small">
-                            <span class="text-muted"><?= e(format_date($ticket['created_at'])) ?></span>
+                            <span class="text-muted">Updated <?= e(format_date($ticket['updated_at'] ?? $ticket['created_at'])) ?></span>
                             <a href="<?= e(base_url('tickets/show?id=' . $ticket['id'])) ?>" class="btn btn-sm btn-outline-primary">
-                                View Details
+                                Open Thread
                             </a>
                         </div>
                     </div>

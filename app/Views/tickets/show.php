@@ -46,18 +46,69 @@
         <?php endif; ?>
 
         <?php if (!empty($ticket['resolution_note'])): ?>
-            <div class="card-clean p-4 border-success-subtle">
-                <h2 class="h6 text-uppercase text-success fw-semibold mb-2">Developer Resolution Note</h2>
+            <div class="card-clean p-4 mb-4 border-success-subtle">
+                <h2 class="h6 text-uppercase text-success fw-semibold mb-2">Developer Resolution Summary</h2>
                 <p class="mb-0" style="white-space: pre-line;"><?= e($ticket['resolution_note']) ?></p>
             </div>
         <?php endif; ?>
+
+        <!-- Two-Way Conversation Thread -->
+        <div class="card-clean p-4">
+            <h2 class="h6 text-uppercase text-muted fw-semibold mb-3">
+                Conversation Thread (<?= e((string) count($comments)) ?>)
+            </h2>
+
+            <?php if (empty($comments)): ?>
+                <p class="small text-muted mb-4">No replies yet. Start the conversation below to share updates or ask questions.</p>
+            <?php else: ?>
+                <div class="d-flex flex-column gap-3 mb-4">
+                    <?php foreach ($comments as $comment): ?>
+                        <?php $isDev = ($comment['author_role'] === 'admin'); ?>
+                        <div class="p-3 rounded border <?= $isDev ? 'bg-light border-primary-subtle' : 'bg-white' ?>">
+                            <div class="d-flex justify-content-between align-items-center gap-2 mb-1">
+                                <div class="small fw-semibold">
+                                    <?= e($comment['author_name']) ?>
+                                    <span class="badge <?= $isDev ? 'text-bg-primary' : 'text-bg-secondary' ?> ms-1">
+                                        <?= $isDev ? 'Developer' : e($comment['author_company']) ?>
+                                    </span>
+                                </div>
+                                <span class="small text-muted"><?= e(format_date($comment['created_at'])) ?></span>
+                            </div>
+                            <p class="small mb-0" style="white-space: pre-line;"><?= e($comment['message']) ?></p>
+                        </div>
+                    <?php endforeach; ?>
+                </div>
+            <?php endif; ?>
+
+            <form method="POST" action="<?= e(base_url('tickets/comment')) ?>" class="needs-validation" novalidate>
+                <input type="hidden" name="csrf_token" value="<?= e(csrf_token()) ?>">
+                <input type="hidden" name="id" value="<?= e((string) $ticket['id']) ?>">
+
+                <div class="mb-3">
+                    <label for="comment-message" class="form-label small fw-semibold">Add a Reply</label>
+                    <textarea
+                        id="comment-message"
+                        name="message"
+                        rows="3"
+                        required
+                        minlength="2"
+                        maxlength="1500"
+                        class="form-control"
+                        placeholder="Write an update, question, or clarification..."
+                    ></textarea>
+                    <div class="invalid-feedback">Please enter a message (at least 2 characters).</div>
+                </div>
+
+                <button type="submit" class="btn btn-dark btn-sm px-3">Post Reply</button>
+            </form>
+        </div>
     </div>
 
     <div class="col-lg-5">
         <?php if (Auth::isAdmin()): ?>
             <!-- Developer Triage & Status Update Form (Admin Only) -->
             <div class="card-clean p-4 mb-4">
-                <h2 class="h6 text-uppercase text-muted fw-semibold mb-3">Developer Triage &amp; Status</h2>
+                <h2 class="h6 text-uppercase text-muted fw-semibold mb-3">Developer Triage &amp; Assignment</h2>
                 <form method="POST" action="<?= e(base_url('tickets/update-status')) ?>">
                     <input type="hidden" name="csrf_token" value="<?= e(csrf_token()) ?>">
                     <input type="hidden" name="id" value="<?= e((string) $ticket['id']) ?>">
@@ -86,14 +137,26 @@
                     </div>
 
                     <div class="mb-3">
-                        <label for="resolution_note" class="form-label small fw-semibold">Developer / Resolution Note</label>
+                        <label for="assigned-to" class="form-label small fw-semibold">Assigned Developer</label>
+                        <select id="assigned-to" name="assigned_to" class="form-select">
+                            <option value="">Unassigned</option>
+                            <?php foreach ($admins as $adminUser): ?>
+                                <option value="<?= e((string) $adminUser['id']) ?>" <?= (int) ($ticket['assigned_to'] ?? 0) === (int) $adminUser['id'] ? 'selected' : '' ?>>
+                                    <?= e($adminUser['name']) ?>
+                                </option>
+                            <?php endforeach; ?>
+                        </select>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="resolution_note" class="form-label small fw-semibold">Resolution Summary</label>
                         <textarea
                             id="resolution_note"
                             name="resolution_note"
                             rows="3"
                             maxlength="1000"
                             class="form-control"
-                            placeholder="Document root cause, fix applied, or next steps..."
+                            placeholder="Document root cause or final fix..."
                         ><?= e($ticket['resolution_note'] ?? '') ?></textarea>
                     </div>
 
@@ -102,17 +165,19 @@
             </div>
         <?php else: ?>
             <div class="card-clean p-4 mb-4">
-                <h2 class="h6 text-uppercase text-muted fw-semibold mb-2">Ticket Status</h2>
+                <h2 class="h6 text-uppercase text-muted fw-semibold mb-2">Support Progress</h2>
+                <p class="small text-muted mb-2">
+                    Current status: <strong class="text-dark"><?= e($ticket['status']) ?></strong>
+                </p>
                 <p class="small text-muted mb-0">
-                    Current status: <strong class="text-dark"><?= e($ticket['status']) ?></strong>.
-                    Only assigned developers/administrators may change triage status or add resolution notes.
+                    Assigned Developer: <strong class="text-dark"><?= e($ticket['assigned_name'] ?? 'Pending Assignment') ?></strong>
                 </p>
             </div>
         <?php endif; ?>
 
         <!-- Client & Ticket Metadata -->
         <div class="card-clean p-4">
-            <h2 class="h6 text-uppercase text-muted fw-semibold mb-3">Client Metadata</h2>
+            <h2 class="h6 text-uppercase text-muted fw-semibold mb-3">Ticket Metadata</h2>
             <dl class="row mb-0 small">
                 <dt class="col-5 text-muted">Company</dt>
                 <dd class="col-7 fw-medium"><?= e($ticket['company_name']) ?></dd>
@@ -126,8 +191,14 @@
                 <dt class="col-5 text-muted">Category</dt>
                 <dd class="col-7"><?= e($ticket['category']) ?></dd>
 
-                <dt class="col-5 text-muted mb-0">Submitted</dt>
-                <dd class="col-7 mb-0"><?= e(format_date($ticket['created_at'])) ?></dd>
+                <dt class="col-5 text-muted">Assigned To</dt>
+                <dd class="col-7"><?= e($ticket['assigned_name'] ?? 'Unassigned') ?></dd>
+
+                <dt class="col-5 text-muted">Submitted</dt>
+                <dd class="col-7"><?= e(format_date($ticket['created_at'])) ?></dd>
+
+                <dt class="col-5 text-muted mb-0">Last Updated</dt>
+                <dd class="col-7 mb-0"><?= e(format_date($ticket['updated_at'] ?? $ticket['created_at'])) ?></dd>
             </dl>
         </div>
     </div>

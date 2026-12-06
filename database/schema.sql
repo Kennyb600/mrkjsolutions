@@ -1,5 +1,5 @@
 -- MRKJ Solutions Database Initialization Script
--- Normalized 5-table relational schema (MariaDB 10.4+ / MySQL 8.0+)
+-- Normalized 6-table relational schema (MariaDB 10.4+ / MySQL 8.0+)
 -- Note: Select your target database first in phpMyAdmin (e.g., InfinityFree prefixed DB or local mrkjsolutions_db).
 
 -- CREATE DATABASE IF NOT EXISTS `mrkjsolutions_db`
@@ -8,6 +8,7 @@
 -- USE `mrkjsolutions_db`;
 
 -- Drop tables in reverse dependency order for clean re-initialization
+DROP TABLE IF EXISTS `ticket_comments`;
 DROP TABLE IF EXISTS `activity_logs`;
 DROP TABLE IF EXISTS `tickets`;
 DROP TABLE IF EXISTS `users`;
@@ -51,16 +52,17 @@ CREATE TABLE `users` (
         ON DELETE RESTRICT
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- Tickets table: stores client software support requests linked to user, client, and category
+-- Tickets table: stores client software support requests linked to user, client, category, and assigned developer
 CREATE TABLE `tickets` (
     `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
     `user_id` INT UNSIGNED NOT NULL,
     `client_id` INT UNSIGNED NOT NULL,
     `category_id` INT UNSIGNED NOT NULL,
+    `assigned_to` INT UNSIGNED DEFAULT NULL,
     `reference` VARCHAR(20) NOT NULL,
     `subject` VARCHAR(120) NOT NULL,
     `priority` ENUM('Low', 'Medium', 'High', 'Critical') NOT NULL DEFAULT 'Medium',
-    `status` ENUM('Open', 'In Progress', 'Resolved', 'Closed') NOT NULL DEFAULT 'Open',
+    `status` ENUM('Open', 'In Progress', 'Waiting on Client', 'Resolved', 'Closed') NOT NULL DEFAULT 'Open',
     `requester_name` VARCHAR(80) NOT NULL,
     `requester_email` VARCHAR(120) NOT NULL,
     `description` TEXT NOT NULL,
@@ -73,6 +75,7 @@ CREATE TABLE `tickets` (
     KEY `idx_tickets_user_id` (`user_id`),
     KEY `idx_tickets_client_id` (`client_id`),
     KEY `idx_tickets_category_id` (`category_id`),
+    KEY `idx_tickets_assigned_to` (`assigned_to`),
     KEY `idx_tickets_status` (`status`),
     KEY `idx_tickets_priority` (`priority`),
     CONSTRAINT `fk_tickets_user`
@@ -83,7 +86,27 @@ CREATE TABLE `tickets` (
         ON DELETE RESTRICT,
     CONSTRAINT `fk_tickets_category`
         FOREIGN KEY (`category_id`) REFERENCES `categories` (`id`)
-        ON DELETE RESTRICT
+        ON DELETE RESTRICT,
+    CONSTRAINT `fk_tickets_assigned_user`
+        FOREIGN KEY (`assigned_to`) REFERENCES `users` (`id`)
+        ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Ticket comments table: two-way conversation thread between clients and developers
+CREATE TABLE `ticket_comments` (
+    `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+    `ticket_id` INT UNSIGNED NOT NULL,
+    `user_id` INT UNSIGNED NOT NULL,
+    `message` TEXT NOT NULL,
+    `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (`id`),
+    KEY `idx_comments_ticket_id` (`ticket_id`),
+    CONSTRAINT `fk_comments_ticket`
+        FOREIGN KEY (`ticket_id`) REFERENCES `tickets` (`id`)
+        ON DELETE CASCADE,
+    CONSTRAINT `fk_comments_user`
+        FOREIGN KEY (`user_id`) REFERENCES `users` (`id`)
+        ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- Activity logs table: records key security, CRUD, and administrative audit events
@@ -124,12 +147,18 @@ INSERT INTO `users` (`id`, `client_id`, `name`, `email`, `password_hash`, `role`
 (3, 3, 'Elena Rostova', 'elena@northstarretail.io', '$2y$10$BuLSRei/rJ6kz78IJcFdT.Xl8xnnboPsVii5gwrka9xRs.62qkV5S', 'user');
 
 -- Seed demonstration support tickets
-INSERT INTO `tickets` (`id`, `user_id`, `client_id`, `category_id`, `reference`, `subject`, `priority`, `status`, `requester_name`, `requester_email`, `description`, `resolution_note`, `created_at`) VALUES
-(1001, 2, 2, 2, 'MRKJ-1001', 'Webhook payload signature verification failing on v2.4', 'Critical', 'In Progress', 'Jordan Blake', 'j.blake@acmelogistics.com', 'Since upgrading to API v2.4, our HMAC-SHA256 webhook verification rejects order-sync events with HTTP 401.', 'Investigating header canonicalization changes in v2.4 webhook dispatcher.', '2026-11-20 09:15:00'),
-(1002, 3, 3, 1, 'MRKJ-1002', 'Exported monthly invoice CSV drops leading zeros in ZIP codes', 'High', 'Open', 'Elena Rostova', 'elena@northstarretail.io', 'When downloading billing summaries from the reporting tab, 5-digit East Coast postal codes are truncated to 4 digits.', NULL, '2026-11-20 11:40:00'),
-(1003, 2, 2, 3, 'MRKJ-1003', 'Dashboard analytics query times out for >50k records', 'High', 'Open', 'Jordan Blake', 'j.blake@acmelogistics.com', 'Filtering the annual audit log beyond 90 days causes a 30-second gateway timeout on the client portal.', NULL, '2026-11-20 14:22:00'),
-(1004, 3, 3, 4, 'MRKJ-1004', 'Mobile navigation drawer overlaps filter dropdown on iOS Safari', 'Medium', 'Resolved', 'Elena Rostova', 'elena@northstarretail.io', 'On iOS Safari, opening the filter dropdown sits behind the collapsed navbar drawer.', 'Fixed z-index stacking context on the responsive navbar collapse so dropdown menus remain clickable.', '2026-11-19 16:05:00'),
-(1005, 2, 2, 5, 'MRKJ-1005', 'SSO SAML metadata certificate renewal for tenant portal', 'Low', 'Closed', 'Jordan Blake', 'j.blake@acmelogistics.com', 'Uploaded updated IdP public certificate and needs verification across staging and production.', 'Confirmed new SAML certificate and verified single sign-on login flow.', '2026-11-19 10:30:00');
+INSERT INTO `tickets` (`id`, `user_id`, `client_id`, `category_id`, `assigned_to`, `reference`, `subject`, `priority`, `status`, `requester_name`, `requester_email`, `description`, `resolution_note`, `created_at`) VALUES
+(1001, 2, 2, 2, 1, 'MRKJ-1001', 'Webhook payload signature verification failing on v2.4', 'Critical', 'In Progress', 'Jordan Blake', 'j.blake@acmelogistics.com', 'Since upgrading to API v2.4, our HMAC-SHA256 webhook verification rejects order-sync events with HTTP 401.', 'Investigating header canonicalization changes in v2.4 webhook dispatcher.', '2026-11-20 09:15:00'),
+(1002, 3, 3, 1, 1, 'MRKJ-1002', 'Exported monthly invoice CSV drops leading zeros in ZIP codes', 'High', 'Waiting on Client', 'Elena Rostova', 'elena@northstarretail.io', 'When downloading billing summaries from the reporting tab, 5-digit East Coast postal codes are truncated to 4 digits.', NULL, '2026-11-20 11:40:00'),
+(1003, 2, 2, 3, NULL, 'MRKJ-1003', 'Dashboard analytics query times out for >50k records', 'High', 'Open', 'Jordan Blake', 'j.blake@acmelogistics.com', 'Filtering the annual audit log beyond 90 days causes a 30-second gateway timeout on the client portal.', NULL, '2026-11-20 14:22:00'),
+(1004, 3, 3, 4, 1, 'MRKJ-1004', 'Mobile navigation drawer overlaps filter dropdown on iOS Safari', 'Medium', 'Resolved', 'Elena Rostova', 'elena@northstarretail.io', 'On iOS Safari, opening the filter dropdown sits behind the collapsed navbar drawer.', 'Fixed z-index stacking context on the responsive navbar collapse so dropdown menus remain clickable.', '2026-11-19 16:05:00'),
+(1005, 2, 2, 5, 1, 'MRKJ-1005', 'SSO SAML metadata certificate renewal for tenant portal', 'Low', 'Closed', 'Jordan Blake', 'j.blake@acmelogistics.com', 'Uploaded updated IdP public certificate and needs verification across staging and production.', 'Confirmed new SAML certificate and verified single sign-on login flow.', '2026-11-19 10:30:00');
+
+-- Seed two-way conversation comments
+INSERT INTO `ticket_comments` (`ticket_id`, `user_id`, `message`, `created_at`) VALUES
+(1001, 1, 'Hi Jordan, I am reviewing your webhook logs now. Could you confirm if you are using the raw request body before JSON decoding?', '2026-11-20 09:45:00'),
+(1001, 2, 'Yes, we pass php://input directly into hash_hmac("sha256", ...), and it worked fine on v2.3.', '2026-11-20 10:05:00'),
+(1002, 1, 'Hi Elena, are you opening the CSV in Microsoft Excel directly, or inspecting it in a text editor? Excel sometimes strips leading zeros visually.', '2026-11-20 12:10:00');
 
 -- Seed initial activity log entries
 INSERT INTO `activity_logs` (`user_id`, `action`, `details`, `ip_address`, `created_at`) VALUES

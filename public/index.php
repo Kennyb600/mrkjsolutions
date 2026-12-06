@@ -44,6 +44,7 @@ require_once __DIR__ . '/../app/Core/Mailer.php';
 require_once __DIR__ . '/../app/Core/View.php';
 require_once __DIR__ . '/../app/Models/ClientModel.php';
 require_once __DIR__ . '/../app/Models/CategoryModel.php';
+require_once __DIR__ . '/../app/Models/CommentModel.php';
 require_once __DIR__ . '/../app/Models/ActivityLogModel.php';
 require_once __DIR__ . '/../app/Models/UserModel.php';
 require_once __DIR__ . '/../app/Models/TicketRepository.php';
@@ -111,6 +112,10 @@ try {
 
         case '/tickets/update-status':
             (new TicketController())->updateStatus();
+            break;
+
+        case '/tickets/comment':
+            (new TicketController())->addComment();
             break;
 
         case '/tickets/edit':

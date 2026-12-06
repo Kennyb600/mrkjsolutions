@@ -14,10 +14,18 @@ class TicketController
     /** @var CategoryModel */
     private $categories;
 
+    /** @var CommentModel */
+    private $comments;
+
+    /** @var UserModel */
+    private $users;
+
     public function __construct()
     {
         $this->tickets = new TicketRepository();
         $this->categories = new CategoryModel();
+        $this->comments = new CommentModel();
+        $this->users = new UserModel();
     }
 
     public function index(): void
@@ -77,6 +85,8 @@ class TicketController
             'ticket' => $ticket,
             'statuses' => TicketRepository::STATUSES,
             'priorities' => TicketRepository::PRIORITIES,
+            'comments' => $this->comments->forTicket($id),
+            'admins' => Auth::isAdmin() ? $this->users->admins() : [],
         ]);
     }
 
@@ -220,6 +230,8 @@ class TicketController
         $status = (string) ($_POST['status'] ?? '');
         $priority = (string) ($_POST['priority'] ?? '');
         $resolutionNote = (string) ($_POST['resolution_note'] ?? '');
+        $assignedRaw = trim((string) ($_POST['assigned_to'] ?? ''));
+        $assignedTo = ($assignedRaw !== '' && ctype_digit($assignedRaw)) ? (int) $assignedRaw : null;
 
         $validator = new Validator();
         $validator->validateField('status', 'Status', $status, [
@@ -238,7 +250,14 @@ class TicketController
             exit;
         }
 
-        if (!$this->tickets->updateStatus($id, $status, $priority, $resolutionNote)) {
+        if ($assignedTo !== null) {
+            $assignee = $this->users->findById($assignedTo);
+            if ($assignee === null || $assignee['role'] !== 'admin') {
+                $assignedTo = null;
+            }
+        }
+
+        if (!$this->tickets->updateStatus($id, $status, $priority, $resolutionNote, $assignedTo)) {
             Flash::set('warning', 'Ticket not found.');
             header('Location: ' . base_url('tickets'));
             exit;
@@ -275,6 +294,75 @@ class TicketController
         }
 
         Flash::set('success', $flashMessage);
+        header('Location: ' . base_url('tickets/show?id=' . $id));
+        exit;
+    }
+
+    public function addComment(): void
+    {
+        Auth::requireLogin();
+
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+            header('Location: ' . base_url('tickets'));
+            exit;
+        }
+
+        $id = filter_input(INPUT_POST, 'id', FILTER_VALIDATE_INT);
+        if (!$id || $id <= 0) {
+            Flash::set('danger', 'Invalid ticket identifier.');
+            header('Location: ' . base_url('tickets'));
+            exit;
+        }
+
+        if (!verify_csrf_token($_POST['csrf_token'] ?? null)) {
+            Flash::set('danger', 'Security validation failed. Please try again.');
+            header('Location: ' . base_url('tickets/show?id=' . $id));
+            exit;
+        }
+
+        $ticket = $this->tickets->findById($id);
+        if ($ticket === null || !Auth::canAccessTicket($ticket)) {
+            http_response_code(403);
+            Flash::set('danger', 'Access denied.');
+            header('Location: ' . base_url('tickets'));
+            exit;
+        }
+
+        $message = (string) ($_POST['message'] ?? '');
+        $validator = new Validator();
+        $validator->validateField('message', 'Reply Message', $message, ['required', 'min:2', 'max:1500']);
+
+        if ($validator->fails()) {
+            Flash::set('danger', 'Reply message must be between 2 and 1,500 characters.');
+            header('Location: ' . base_url('tickets/show?id=' . $id));
+            exit;
+        }
+
+        $this->comments->create($id, (int) Auth::id(), $message);
+        ActivityLogModel::record(Auth::id(), 'TICKET_COMMENT_ADDED', 'Posted reply on ' . $ticket['reference']);
+
+        $currentUser = Auth::user();
+        $senderName = $currentUser['name'] ?? 'User';
+        $mailSent = false;
+
+        if (Auth::isAdmin()) {
+            // Developer replied -> notify client requester
+            $body = "Hello {$ticket['requester_name']},\n\n{$senderName} posted a reply on your support ticket {$ticket['reference']} ({$ticket['subject']}):\n\n\"" . trim($message) . "\"\n\nSign in to reply in the portal.\n\nRegards,\nMRKJ Solutions Support";
+            $res = Mailer::send($ticket['requester_email'], $ticket['requester_name'], "[{$ticket['reference']}] New Developer Reply", $body);
+            $mailSent = $res['sent'];
+        } elseif (!empty($ticket['assigned_email'])) {
+            // Client replied -> notify assigned developer
+            $body = "Hello {$ticket['assigned_name']},\n\n{$senderName} ({$ticket['company_name']}) replied on ticket {$ticket['reference']} ({$ticket['subject']}):\n\n\"" . trim($message) . "\"\n\nRegards,\nMRKJ Solutions Support";
+            $res = Mailer::send($ticket['assigned_email'], $ticket['assigned_name'], "[{$ticket['reference']}] New Client Reply", $body);
+            $mailSent = $res['sent'];
+        }
+
+        $flash = 'Reply posted to ' . $ticket['reference'] . '.';
+        if ($mailSent) {
+            $flash .= ' Email notification sent.';
+        }
+
+        Flash::set('success', $flash);
         header('Location: ' . base_url('tickets/show?id=' . $id));
         exit;
     }
