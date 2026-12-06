@@ -1,9 +1,12 @@
-<div class="mb-4">
-    <h1 class="h2 fw-bold mb-1">System Activity Log</h1>
-    <p class="text-muted mb-0">Audit trail of recent authentication, ticket CRUD, and administrative events.</p>
+<div class="mb-4 d-flex justify-content-between align-items-center">
+    <div>
+        <h1 class="h2 fw-bold mb-1">System Activity Log</h1>
+        <p class="text-muted mb-0">Audit trail of recent authentication, ticket CRUD, and administrative events.</p>
+    </div>
+    <span class="badge text-bg-light border text-muted small" id="live-sync-badge">Live</span>
 </div>
 
-<div class="card-clean p-0 overflow-hidden">
+<div class="card-clean p-0 overflow-hidden" id="live-activity-log" data-live-log="<?= e(base_url('admin/activity-log/feed')) ?>">
     <?php if (empty($logs)): ?>
         <div class="empty-state">
             <p class="mb-0">No activity events have been recorded yet.</p>
@@ -20,7 +23,7 @@
                         <th class="pe-4">IP Address</th>
                     </tr>
                 </thead>
-                <tbody>
+                <tbody id="live-activity-tbody">
                     <?php foreach ($logs as $entry): ?>
                         <tr>
                             <td class="ps-4 small text-muted text-nowrap"><?= e(format_date($entry['created_at'])) ?></td>

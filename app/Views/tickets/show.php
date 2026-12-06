@@ -1,4 +1,4 @@
-<div class="mb-4">
+<div class="mb-4" id="live-ticket-detail" data-live-detail="<?= e(base_url('tickets/detail-feed?id=' . $ticket['id'])) ?>">
     <a href="<?= e(base_url('tickets')) ?>" class="text-decoration-none small d-inline-flex align-items-center gap-1 text-muted mb-2">
         <?= icon_svg('arrow-left', 15) ?>
         <span>Back to Support Tickets</span>
@@ -7,8 +7,9 @@
         <div>
             <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
                 <span class="badge text-bg-dark"><?= e($ticket['reference']) ?></span>
-                <span class="badge <?= e(status_badge_class($ticket['status'])) ?>"><?= e($ticket['status']) ?></span>
-                <span class="badge <?= e(priority_badge_class($ticket['priority'])) ?>"><?= e($ticket['priority']) ?> Priority</span>
+                <span class="badge <?= e(status_badge_class($ticket['status'])) ?>" id="detail-status-badge"><?= e($ticket['status']) ?></span>
+                <span class="badge <?= e(priority_badge_class($ticket['priority'])) ?>" id="detail-priority-badge"><?= e($ticket['priority']) ?> Priority</span>
+                <span class="badge text-bg-light border text-muted small" id="live-sync-badge">Live</span>
             </div>
             <h1 class="h3 fw-bold mb-0"><?= e($ticket['subject']) ?></h1>
         </div>
@@ -45,45 +46,45 @@
             </div>
         <?php endif; ?>
 
-        <?php if (!empty($ticket['resolution_note'])): ?>
-            <div class="card-clean p-4 mb-4 border-success-subtle">
-                <h2 class="h6 text-uppercase text-success fw-semibold mb-2">Developer Resolution Summary</h2>
-                <p class="mb-0" style="white-space: pre-line;"><?= e($ticket['resolution_note']) ?></p>
-            </div>
-        <?php endif; ?>
+        <div class="card-clean p-4 mb-4 border-success-subtle <?= empty($ticket['resolution_note']) ? 'd-none' : '' ?>" id="detail-resolution-card">
+            <h2 class="h6 text-uppercase text-success fw-semibold mb-2">Developer Resolution Summary</h2>
+            <p class="mb-0" id="detail-resolution-text" style="white-space: pre-line;"><?= e($ticket['resolution_note'] ?? '') ?></p>
+        </div>
 
         <!-- Two-Way Conversation Thread -->
         <div class="card-clean p-4">
             <h2 class="h6 text-uppercase text-muted fw-semibold mb-3">
-                Conversation Thread (<?= e((string) count($comments)) ?>)
+                Conversation Thread (<span id="detail-comment-count"><?= e((string) count($comments)) ?></span>)
             </h2>
 
-            <?php if (empty($comments)): ?>
-                <p class="small text-muted mb-4">No replies yet. Start the conversation below to share updates or ask questions.</p>
-            <?php else: ?>
-                <div class="d-flex flex-column gap-3 mb-4">
-                    <?php foreach ($comments as $comment): ?>
-                        <?php
-                        $isStaffReply = in_array($comment['author_role'], ['admin', 'technician'], true);
-                        $roleBadge = $comment['author_role'] === 'admin'
-                            ? 'Help Desk Admin'
-                            : ($comment['author_role'] === 'technician' ? 'Technician' : $comment['author_company']);
-                        ?>
-                        <div class="p-3 rounded border <?= $isStaffReply ? 'bg-light border-primary-subtle' : 'bg-white' ?>">
-                            <div class="d-flex justify-content-between align-items-center gap-2 mb-1">
-                                <div class="small fw-semibold">
-                                    <?= e($comment['author_name']) ?>
-                                    <span class="badge <?= $isStaffReply ? 'text-bg-primary' : 'text-bg-secondary' ?> ms-1">
-                                        <?= e($roleBadge) ?>
-                                    </span>
+            <div id="detail-comments-list" class="mb-4">
+                <?php if (empty($comments)): ?>
+                    <p class="small text-muted mb-0">No replies yet. Start the conversation below to share updates or ask questions.</p>
+                <?php else: ?>
+                    <div class="d-flex flex-column gap-3">
+                        <?php foreach ($comments as $comment): ?>
+                            <?php
+                            $isStaffReply = in_array($comment['author_role'], ['admin', 'technician'], true);
+                            $roleBadge = $comment['author_role'] === 'admin'
+                                ? 'Help Desk Admin'
+                                : ($comment['author_role'] === 'technician' ? 'Technician' : $comment['author_company']);
+                            ?>
+                            <div class="p-3 rounded border <?= $isStaffReply ? 'bg-light border-primary-subtle' : 'bg-white' ?>">
+                                <div class="d-flex justify-content-between align-items-center gap-2 mb-1">
+                                    <div class="small fw-semibold">
+                                        <?= e($comment['author_name']) ?>
+                                        <span class="badge <?= $isStaffReply ? 'text-bg-primary' : 'text-bg-secondary' ?> ms-1">
+                                            <?= e($roleBadge) ?>
+                                        </span>
+                                    </div>
+                                    <span class="small text-muted"><?= e(format_date($comment['created_at'])) ?></span>
                                 </div>
-                                <span class="small text-muted"><?= e(format_date($comment['created_at'])) ?></span>
+                                <p class="small mb-0" style="white-space: pre-line;"><?= e($comment['message']) ?></p>
                             </div>
-                            <p class="small mb-0" style="white-space: pre-line;"><?= e($comment['message']) ?></p>
-                        </div>
-                    <?php endforeach; ?>
-                </div>
-            <?php endif; ?>
+                        <?php endforeach; ?>
+                    </div>
+                <?php endif; ?>
+            </div>
 
             <form method="POST" action="<?= e(base_url('tickets/comment')) ?>" class="needs-validation" novalidate>
                 <input type="hidden" name="csrf_token" value="<?= e(csrf_token()) ?>">
@@ -191,10 +192,10 @@
             <div class="card-clean p-4 mb-4">
                 <h2 class="h6 text-uppercase text-muted fw-semibold mb-2">Support Progress</h2>
                 <p class="small text-muted mb-2">
-                    Current status: <strong class="text-dark"><?= e($ticket['status']) ?></strong>
+                    Current status: <strong class="text-dark" id="detail-progress-status"><?= e($ticket['status']) ?></strong>
                 </p>
                 <p class="small text-muted mb-0">
-                    Assigned Developer: <strong class="text-dark"><?= e($ticket['assigned_name'] ?? 'Pending Assignment') ?></strong>
+                    Assigned Officer: <strong class="text-dark" id="detail-progress-assigned"><?= e($ticket['assigned_name'] ?? 'Pending Assignment') ?></strong>
                 </p>
             </div>
         <?php endif; ?>
@@ -213,16 +214,16 @@
                 <dd class="col-7 text-break"><?= e($ticket['requester_email']) ?></dd>
 
                 <dt class="col-5 text-muted">Category</dt>
-                <dd class="col-7"><?= e($ticket['category']) ?></dd>
+                <dd class="col-7" id="detail-meta-category"><?= e($ticket['category']) ?></dd>
 
                 <dt class="col-5 text-muted">Assigned To</dt>
-                <dd class="col-7"><?= e($ticket['assigned_name'] ?? 'Unassigned') ?></dd>
+                <dd class="col-7" id="detail-meta-assigned"><?= e($ticket['assigned_name'] ?? 'Unassigned') ?></dd>
 
                 <dt class="col-5 text-muted">Submitted</dt>
                 <dd class="col-7"><?= e(format_date($ticket['created_at'])) ?></dd>
 
                 <dt class="col-5 text-muted mb-0">Last Updated</dt>
-                <dd class="col-7 mb-0"><?= e(format_date($ticket['updated_at'] ?? $ticket['created_at'])) ?></dd>
+                <dd class="col-7 mb-0" id="detail-meta-updated"><?= e(format_date($ticket['updated_at'] ?? $ticket['created_at'])) ?></dd>
             </dl>
         </div>
     </div>

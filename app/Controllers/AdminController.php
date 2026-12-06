@@ -239,6 +239,33 @@ class AdminController
         ]);
     }
 
+    public function activityLogFeed(): void
+    {
+        if (!Auth::isAdmin()) {
+            http_response_code(403);
+            header('Content-Type: application/json; charset=UTF-8');
+            echo json_encode(['error' => 'Forbidden']);
+            exit;
+        }
+
+        $logs = array_map(static function (array $entry): array {
+            return [
+                'id' => (int) $entry['id'],
+                'created_at' => format_date($entry['created_at']),
+                'user_name' => $entry['user_name'] ?? '',
+                'user_email' => $entry['user_email'] ?? '',
+                'action' => $entry['action'],
+                'details' => $entry['details'] ?? '',
+                'ip_address' => $entry['ip_address'] ?? '-',
+            ];
+        }, $this->logs->recent(100));
+
+        header('Content-Type: application/json; charset=UTF-8');
+        header('Cache-Control: no-store, no-cache, must-revalidate');
+        echo json_encode(['logs' => $logs]);
+        exit;
+    }
+
     public function showImport(): void
     {
         Auth::requireAdmin();

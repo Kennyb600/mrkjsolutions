@@ -637,6 +637,56 @@ class TicketController
     }
 
     /**
+     * JSON endpoint for live ticket detail & conversation thread auto-refresh via Fetch API.
+     */
+    public function detailFeed(): void
+    {
+        if (!Auth::check()) {
+            http_response_code(401);
+            header('Content-Type: application/json; charset=UTF-8');
+            echo json_encode(['error' => 'Unauthorized']);
+            exit;
+        }
+
+        $id = filter_input(INPUT_GET, 'id', FILTER_VALIDATE_INT);
+        $ticket = ($id && $id > 0) ? $this->tickets->findById($id) : null;
+
+        if ($ticket === null || !Auth::canAccessTicket($ticket)) {
+            http_response_code(403);
+            header('Content-Type: application/json; charset=UTF-8');
+            echo json_encode(['error' => 'Forbidden']);
+            exit;
+        }
+
+        $comments = $this->comments->forTicket($id);
+
+        header('Content-Type: application/json; charset=UTF-8');
+        header('Cache-Control: no-store, no-cache, must-revalidate');
+        echo json_encode([
+            'ticket' => [
+                'id' => (int) $ticket['id'],
+                'status' => $ticket['status'],
+                'priority' => $ticket['priority'],
+                'category' => $ticket['category'],
+                'assigned_name' => $ticket['assigned_name'] ?? 'Unassigned',
+                'resolution_note' => $ticket['resolution_note'] ?? '',
+                'updated_at' => format_date($ticket['updated_at'] ?? $ticket['created_at']),
+            ],
+            'comments' => array_map(static function (array $c): array {
+                return [
+                    'id' => (int) $c['id'],
+                    'author_name' => $c['author_name'],
+                    'author_role' => $c['author_role'],
+                    'author_company' => $c['author_company'],
+                    'message' => $c['message'],
+                    'created_at' => format_date($c['created_at']),
+                ];
+            }, $comments),
+        ]);
+        exit;
+    }
+
+    /**
      * Resolve the default category ID assigned when a client logs a ticket before admin triage.
      */
     private function getDefaultCategoryId(): int

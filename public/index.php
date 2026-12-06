@@ -138,6 +138,10 @@ try {
             (new TicketController())->feed();
             break;
 
+        case '/tickets/detail-feed':
+            (new TicketController())->detailFeed();
+            break;
+
         case '/categories':
             (new CategoryController())->index();
             break;
@@ -172,6 +176,10 @@ try {
 
         case '/admin/activity-log':
             (new AdminController())->activityLog();
+            break;
+
+        case '/admin/activity-log/feed':
+            (new AdminController())->activityLogFeed();
             break;
 
         case '/admin/import':
