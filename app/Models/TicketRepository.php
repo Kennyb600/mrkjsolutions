@@ -19,9 +19,9 @@ class TicketRepository
     }
 
     /**
-     * Return tickets joined with client company and category, filtered by keyword/status/priority/owner.
+     * Return tickets joined with client company and category, filtered by keyword/status/priority/company.
      */
-    public function filter(string $keyword = '', string $status = '', string $priority = '', ?int $ownerUserId = null): array
+    public function filter(string $keyword = '', string $status = '', string $priority = '', ?int $ownerClientId = null): array
     {
         $sql = 'SELECT t.*, c.name AS company_name, cat.name AS category
                 FROM tickets t
@@ -30,9 +30,9 @@ class TicketRepository
                 WHERE 1=1';
         $params = [];
 
-        if ($ownerUserId !== null) {
-            $sql .= ' AND t.user_id = :user_id';
-            $params[':user_id'] = $ownerUserId;
+        if ($ownerClientId !== null) {
+            $sql .= ' AND t.client_id = :client_id';
+            $params[':client_id'] = $ownerClientId;
         }
 
         if ($status !== '') {
@@ -185,9 +185,9 @@ class TicketRepository
     }
 
     /**
-     * Compute dashboard summary statistics scoped optionally to one user.
+     * Compute dashboard summary statistics scoped optionally to one client company.
      */
-    public function getStatistics(?int $ownerUserId = null): array
+    public function getStatistics(?int $ownerClientId = null): array
     {
         $sql = 'SELECT
                     COUNT(*) AS total,
@@ -197,9 +197,9 @@ class TicketRepository
                 FROM tickets';
 
         $params = [];
-        if ($ownerUserId !== null) {
-            $sql .= ' WHERE user_id = :user_id';
-            $params[':user_id'] = $ownerUserId;
+        if ($ownerClientId !== null) {
+            $sql .= ' WHERE client_id = :client_id';
+            $params[':client_id'] = $ownerClientId;
         }
 
         $stmt = $this->db->prepare($sql);

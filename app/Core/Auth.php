@@ -16,6 +16,7 @@ class Auth
 
         $_SESSION[self::SESSION_KEY] = [
             'id' => (int) $user['id'],
+            'client_id' => (int) ($user['client_id'] ?? 0),
             'name' => $user['name'],
             'email' => $user['email'],
             'company_name' => $user['company_name'],
@@ -61,6 +62,13 @@ class Auth
             : null;
     }
 
+    public static function clientId(): ?int
+    {
+        return isset($_SESSION[self::SESSION_KEY]['client_id'])
+            ? (int) $_SESSION[self::SESSION_KEY]['client_id']
+            : null;
+    }
+
     public static function isAdmin(): bool
     {
         return (($_SESSION[self::SESSION_KEY]['role'] ?? '') === 'admin');
@@ -87,7 +95,7 @@ class Auth
     }
 
     /**
-     * Regular users may access only tickets they own; administrators may access all tickets.
+     * Regular users may access tickets belonging to their company; administrators may access all tickets.
      */
     public static function canAccessTicket(array $ticket): bool
     {
@@ -97,6 +105,11 @@ class Auth
 
         if (self::isAdmin()) {
             return true;
+        }
+
+        $clientId = self::clientId();
+        if ($clientId !== null && $clientId > 0 && isset($ticket['client_id'])) {
+            return (int) $ticket['client_id'] === $clientId;
         }
 
         return (int) ($ticket['user_id'] ?? 0) === self::id();

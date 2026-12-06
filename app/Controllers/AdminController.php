@@ -362,6 +362,9 @@ class AdminController
                 ? (int) $existingCat['id']
                 : $categoryModel->create($categoryName);
 
+            $matchedUser = $this->users->findByEmail($requesterEmail);
+            $ownerUserId = $matchedUser !== null ? (int) $matchedUser['id'] : (int) Auth::id();
+
             $ticketRepo->create([
                 'company_name' => $companyName,
                 'requester_name' => $requesterName,
@@ -371,7 +374,7 @@ class AdminController
                 'subject' => $subject,
                 'description' => $description,
                 'screenshot' => null,
-            ], (int) Auth::id());
+            ], $ownerUserId);
 
             $imported++;
         }

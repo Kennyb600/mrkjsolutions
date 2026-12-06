@@ -25,7 +25,7 @@ class HomeController
             return;
         }
 
-        $ownerScope = Auth::isAdmin() ? null : Auth::id();
+        $ownerScope = Auth::isAdmin() ? null : Auth::clientId();
         $stats = $this->tickets->getStatistics($ownerScope);
         $recentTickets = array_slice($this->tickets->filter('', '', '', $ownerScope), 0, 4);
 

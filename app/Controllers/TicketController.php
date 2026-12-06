@@ -28,7 +28,7 @@ class TicketController
         $status = (string) ($_GET['status'] ?? '');
         $priority = (string) ($_GET['priority'] ?? '');
 
-        $ownerScope = Auth::isAdmin() ? null : Auth::id();
+        $ownerScope = Auth::isAdmin() ? null : Auth::clientId();
         $filteredTickets = $this->tickets->filter($keyword, $status, $priority, $ownerScope);
 
         View::render('tickets/index', [
@@ -66,7 +66,7 @@ class TicketController
 
         if (!Auth::canAccessTicket($ticket)) {
             http_response_code(403);
-            Flash::set('danger', 'Access denied. You may only view support tickets that belong to your account.');
+            Flash::set('danger', 'Access denied. You may only view support tickets that belong to your company.');
             header('Location: ' . base_url('tickets'));
             exit;
         }
