@@ -156,11 +156,18 @@
                             <label for="assigned-to" class="form-label small fw-semibold">Assigned Officer</label>
                             <select id="assigned-to" name="assigned_to" class="form-select">
                                 <option value="">Unassigned</option>
-                                <?php foreach ($staffMembers as $staffUser): ?>
-                                    <option value="<?= e((string) $staffUser['id']) ?>" <?= (int) ($ticket['assigned_to'] ?? 0) === (int) $staffUser['id'] ? 'selected' : '' ?>>
-                                        <?= e($staffUser['name']) ?>
+                                <?php if (Auth::isAdmin()): ?>
+                                    <?php foreach ($staffMembers as $staffUser): ?>
+                                        <option value="<?= e((string) $staffUser['id']) ?>" <?= (int) ($ticket['assigned_to'] ?? 0) === (int) $staffUser['id'] ? 'selected' : '' ?>>
+                                            <?= e($staffUser['name']) ?>
+                                        </option>
+                                    <?php endforeach; ?>
+                                <?php else: ?>
+                                    <?php $currentUser = Auth::user(); ?>
+                                    <option value="<?= e((string) Auth::id()) ?>" <?= (int) ($ticket['assigned_to'] ?? 0) === (int) Auth::id() ? 'selected' : '' ?>>
+                                        <?= e($currentUser['name'] ?? 'Assign to Me') ?> (Self)
                                     </option>
-                                <?php endforeach; ?>
+                                <?php endif; ?>
                             </select>
                         </div>
                     </div>

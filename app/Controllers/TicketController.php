@@ -263,6 +263,12 @@ class TicketController
         }
 
         if ($assignedTo !== null) {
+            if (Auth::isTechnician() && $assignedTo !== Auth::id()) {
+                Flash::set('danger', 'Technicians may only assign tickets to themselves.');
+                header('Location: ' . base_url('tickets/show?id=' . $id));
+                exit;
+            }
+
             $assignee = $this->users->findById($assignedTo);
             if ($assignee === null || !in_array($assignee['role'], ['technician', 'admin'], true)) {
                 $assignedTo = null;
