@@ -129,7 +129,8 @@ CREATE TABLE `activity_logs` (
 INSERT INTO `clients` (`id`, `name`) VALUES
 (1, 'MRKJ Solutions'),
 (2, 'Acme Logistics'),
-(3, 'Northstar Retail');
+(3, 'Northstar Retail'),
+(4, 'Joel Ltd.');
 
 -- Seed software issue categories
 INSERT INTO `categories` (`id`, `name`, `description`) VALUES
@@ -141,12 +142,14 @@ INSERT INTO `categories` (`id`, `name`, `description`) VALUES
 (6, 'New Feature Request', 'Suggestions for new tools or improvements'),
 (7, 'Pending Triage', 'New requests awaiting developer review and categorization');
 
--- Seed demonstration accounts (password for all demo accounts: Password123!)
+-- Seed demonstration accounts (demo accounts 1-4: Password123!, Joel & Royon: P@$$w0rd)
 INSERT INTO `users` (`id`, `client_id`, `name`, `email`, `password_hash`, `role`) VALUES
 (1, 1, 'Alex Mercer (Help Desk Admin)', 'admin@mrkjsolutions.local', '$2y$10$BuLSRei/rJ6kz78IJcFdT.Xl8xnnboPsVii5gwrka9xRs.62qkV5S', 'admin'),
 (2, 2, 'Jordan Blake', 'j.blake@acmelogistics.com', '$2y$10$BuLSRei/rJ6kz78IJcFdT.Xl8xnnboPsVii5gwrka9xRs.62qkV5S', 'user'),
 (3, 3, 'Elena Rostova', 'elena@northstarretail.io', '$2y$10$BuLSRei/rJ6kz78IJcFdT.Xl8xnnboPsVii5gwrka9xRs.62qkV5S', 'user'),
-(4, 1, 'Samira Patel (Technician)', 'tech@mrkjsolutions.local', '$2y$10$BuLSRei/rJ6kz78IJcFdT.Xl8xnnboPsVii5gwrka9xRs.62qkV5S', 'technician');
+(4, 1, 'Samira Patel (Technician)', 'tech@mrkjsolutions.local', '$2y$10$BuLSRei/rJ6kz78IJcFdT.Xl8xnnboPsVii5gwrka9xRs.62qkV5S', 'technician'),
+(5, 4, 'Joel Wray', 'j.wray@mrkjsolutions.local', '$2y$10$T6roA8EQ3fe.nyOQ7w3LV.e4vAd5z.NYi0FH.ep/Y9bNRcinPG0Fm', 'user'),
+(6, 1, 'Royon Nunes (Technician)', 'r.nunes@mrkjsolutions.local', '$2y$10$T6roA8EQ3fe.nyOQ7w3LV.e4vAd5z.NYi0FH.ep/Y9bNRcinPG0Fm', 'technician');
 
 -- Seed demonstration support tickets
 INSERT INTO `tickets` (`id`, `user_id`, `client_id`, `category_id`, `assigned_to`, `reference`, `subject`, `priority`, `status`, `requester_name`, `requester_email`, `description`, `resolution_note`, `created_at`) VALUES

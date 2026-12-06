@@ -53,6 +53,8 @@ All seeded accounts use the password: `Password123!`
 | `technician` (Technician / Support Officer) | `tech@mrkjsolutions.local` | View all client tickets, assign/triage/resolve issues, and reply in ticket threads |
 | `user` (Client) | `j.blake@acmelogistics.com` | Log tickets with screenshots; view, edit, delete, and reply on Acme Logistics tickets |
 | `user` (Client) | `elena@northstarretail.io` | Log tickets with screenshots; view, edit, delete, and reply on Northstar Retail tickets |
+| `user` (Client) | `j.wray@mrkjsolutions.local` | Joel Wray (Joel Ltd.) — password `P@$$w0rd` |
+| `technician` (Technician / Support Officer) | `r.nunes@mrkjsolutions.local` | Royon Nunes — password `P@$$w0rd` |
 
 ## Implemented Features & Enhancements
 - **Core CRUD & Workflow:** Card-based developer/client dashboard, ticket creation with optional screenshot upload, editing, developer triage/resolution notes, and `POST`-only deletion.
