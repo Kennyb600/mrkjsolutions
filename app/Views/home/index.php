@@ -6,14 +6,14 @@
 </div>
 
 <!-- Dashboard Statistics Summary -->
-<div class="row g-3 mb-4">
+<div class="row g-3 mb-4" id="live-stats-grid">
     <div class="col-6 col-lg-3">
         <div class="card-clean stat-card p-3 h-100">
             <div class="d-flex justify-content-between align-items-center text-muted small mb-2">
                 <span>Total Tickets</span>
                 <?= icon_svg('ticket', 18, 'text-primary') ?>
             </div>
-            <div class="stat-value"><?= e((string) ($stats['total'] ?? 0)) ?></div>
+            <div class="stat-value" data-stat="total"><?= e((string) ($stats['total'] ?? 0)) ?></div>
         </div>
     </div>
     <div class="col-6 col-lg-3">
@@ -22,7 +22,7 @@
                 <span>Open Queue</span>
                 <?= icon_svg('clock', 18, 'text-info') ?>
             </div>
-            <div class="stat-value text-primary"><?= e((string) ($stats['open'] ?? 0)) ?></div>
+            <div class="stat-value text-primary" data-stat="open"><?= e((string) ($stats['open'] ?? 0)) ?></div>
         </div>
     </div>
     <div class="col-6 col-lg-3">
@@ -31,7 +31,7 @@
                 <span>In Progress</span>
                 <?= icon_svg('dashboard', 18, 'text-warning') ?>
             </div>
-            <div class="stat-value text-warning"><?= e((string) ($stats['in_progress'] ?? 0)) ?></div>
+            <div class="stat-value text-warning" data-stat="in_progress"><?= e((string) ($stats['in_progress'] ?? 0)) ?></div>
         </div>
     </div>
     <div class="col-6 col-lg-3">
@@ -40,16 +40,26 @@
                 <span>Resolved / Closed</span>
                 <?= icon_svg('check', 18, 'text-success') ?>
             </div>
-            <div class="stat-value text-success"><?= e((string) ($stats['resolved'] ?? 0)) ?></div>
+            <div class="stat-value text-success" data-stat="resolved"><?= e((string) ($stats['resolved'] ?? 0)) ?></div>
         </div>
     </div>
 </div>
 
 <!-- Card-Based Recent Ticket Queue -->
 <div class="d-flex justify-content-between align-items-center mb-3">
-    <h2 class="h5 fw-semibold mb-0">Active Client Support Cards</h2>
+    <div class="d-flex align-items-center gap-2">
+        <h2 class="h5 fw-semibold mb-0">Active Client Support Cards</h2>
+        <span class="badge text-bg-light border text-muted small" id="live-sync-badge">Live</span>
+    </div>
     <a href="<?= e(base_url('tickets')) ?>" class="btn btn-outline-secondary btn-sm">View All Tickets</a>
 </div>
+
+<div
+    id="live-tickets-container"
+    data-live-feed="<?= e(base_url('tickets/feed?limit=4')) ?>"
+    data-ticket-base="<?= e(base_url('tickets/show?id=')) ?>"
+    data-card-cols="col-md-6"
+>
 
 <?php if (empty($recentTickets)): ?>
     <div class="card-clean empty-state">
@@ -100,3 +110,4 @@
         <?php endforeach; ?>
     </div>
 <?php endif; ?>
+</div>

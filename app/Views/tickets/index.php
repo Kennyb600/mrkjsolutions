@@ -70,6 +70,12 @@
 </div>
 
 <!-- Card-Based Ticket Grid -->
+<div
+    id="live-tickets-container"
+    data-live-feed="<?= e(base_url('tickets/feed?' . http_build_query($filters))) ?>"
+    data-ticket-base="<?= e(base_url('tickets/show?id=')) ?>"
+    data-card-cols="col-md-6 col-xl-4"
+>
 <?php if (empty($tickets)): ?>
     <div class="card-clean empty-state">
         <p class="h6 text-dark mb-1">No matching support tickets found</p>
@@ -124,3 +130,4 @@
         <?php endforeach; ?>
     </div>
 <?php endif; ?>
+</div>

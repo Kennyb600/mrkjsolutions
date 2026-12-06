@@ -596,6 +596,41 @@ class TicketController
     }
 
     /**
+     * JSON endpoint for live dashboard & queue auto-refresh via Fetch API.
+     */
+    public function feed(): void
+    {
+        if (!Auth::check()) {
+            http_response_code(401);
+            header('Content-Type: application/json; charset=UTF-8');
+            echo json_encode(['error' => 'Unauthorized']);
+            exit;
+        }
+
+        $keyword = (string) ($_GET['q'] ?? '');
+        $status = (string) ($_GET['status'] ?? '');
+        $priority = (string) ($_GET['priority'] ?? '');
+        $limit = filter_input(INPUT_GET, 'limit', FILTER_VALIDATE_INT);
+
+        $ownerScope = Auth::isStaff() ? null : Auth::clientId();
+        $tickets = $this->tickets->filter($keyword, $status, $priority, $ownerScope);
+
+        if ($limit && $limit > 0) {
+            $tickets = array_slice($tickets, 0, $limit);
+        }
+
+        $stats = $this->tickets->getStatistics($ownerScope);
+
+        header('Content-Type: application/json; charset=UTF-8');
+        header('Cache-Control: no-store, no-cache, must-revalidate');
+        echo json_encode([
+            'stats' => $stats,
+            'tickets' => $tickets,
+        ]);
+        exit;
+    }
+
+    /**
      * Resolve the default category ID assigned when a client logs a ticket before admin triage.
      */
     private function getDefaultCategoryId(): int

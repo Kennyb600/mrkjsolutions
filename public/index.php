@@ -134,6 +134,10 @@ try {
             (new TicketController())->exportCsv();
             break;
 
+        case '/tickets/feed':
+            (new TicketController())->feed();
+            break;
+
         case '/categories':
             (new CategoryController())->index();
             break;
