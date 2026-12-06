@@ -85,6 +85,7 @@ class TicketController
             'ticket' => $ticket,
             'statuses' => TicketRepository::STATUSES,
             'priorities' => TicketRepository::PRIORITIES,
+            'categories' => Auth::isAdmin() ? $this->categories->all() : [],
             'comments' => $this->comments->forTicket($id),
             'admins' => Auth::isAdmin() ? $this->users->admins() : [],
         ]);
@@ -129,12 +130,15 @@ class TicketController
             exit;
         }
 
+        $isAdmin = Auth::isAdmin();
+        $defaultCategoryId = $this->getDefaultCategoryId();
+
         $input = [
             'requester_name' => (string) ($_POST['requester_name'] ?? ''),
             'requester_email' => (string) ($_POST['requester_email'] ?? ''),
             'company_name' => (string) ($_POST['company_name'] ?? ''),
-            'category_id' => (string) ($_POST['category_id'] ?? ''),
-            'priority' => (string) ($_POST['priority'] ?? ''),
+            'category_id' => $isAdmin ? (string) ($_POST['category_id'] ?? '') : (string) $defaultCategoryId,
+            'priority' => $isAdmin ? (string) ($_POST['priority'] ?? '') : 'Medium',
             'subject' => (string) ($_POST['subject'] ?? ''),
             'description' => (string) ($_POST['description'] ?? ''),
         ];
@@ -143,11 +147,13 @@ class TicketController
         $validator->validateField('requester_name', 'Contact Name', $input['requester_name'], ['required', 'min:2', 'max:80']);
         $validator->validateField('requester_email', 'Work Email', $input['requester_email'], ['required', 'email', 'max:120']);
         $validator->validateField('company_name', 'Company Name', $input['company_name'], ['required', 'min:2', 'max:80']);
-        $validator->validateField('category_id', 'Category', $input['category_id'], ['required']);
-        $validator->validateField('priority', 'Priority', $input['priority'], [
-            'required',
-            'in:' . implode(',', TicketRepository::PRIORITIES),
-        ]);
+        if ($isAdmin) {
+            $validator->validateField('category_id', 'Category', $input['category_id'], ['required']);
+            $validator->validateField('priority', 'Priority', $input['priority'], [
+                'required',
+                'in:' . implode(',', TicketRepository::PRIORITIES),
+            ]);
+        }
         $validator->validateField('subject', 'Subject', $input['subject'], ['required', 'min:5', 'max:120']);
         $validator->validateField('description', 'Issue Description', $input['description'], ['required', 'min:15', 'max:2000']);
 
@@ -156,7 +162,7 @@ class TicketController
         $errors = $validator->errors();
 
         $categoryId = (int) $input['category_id'];
-        if (!isset($errors['category_id']) && ($categoryId <= 0 || $this->categories->findById($categoryId) === null)) {
+        if ($isAdmin && !isset($errors['category_id']) && ($categoryId <= 0 || $this->categories->findById($categoryId) === null)) {
             $errors['category_id'] = 'Please select a valid Category.';
         }
 
@@ -230,6 +236,8 @@ class TicketController
         $status = (string) ($_POST['status'] ?? '');
         $priority = (string) ($_POST['priority'] ?? '');
         $resolutionNote = (string) ($_POST['resolution_note'] ?? '');
+        $categoryRaw = trim((string) ($_POST['category_id'] ?? ''));
+        $categoryId = ($categoryRaw !== '' && ctype_digit($categoryRaw)) ? (int) $categoryRaw : null;
         $assignedRaw = trim((string) ($_POST['assigned_to'] ?? ''));
         $assignedTo = ($assignedRaw !== '' && ctype_digit($assignedRaw)) ? (int) $assignedRaw : null;
 
@@ -250,6 +258,10 @@ class TicketController
             exit;
         }
 
+        if ($categoryId !== null && $this->categories->findById($categoryId) === null) {
+            $categoryId = null;
+        }
+
         if ($assignedTo !== null) {
             $assignee = $this->users->findById($assignedTo);
             if ($assignee === null || $assignee['role'] !== 'admin') {
@@ -257,7 +269,7 @@ class TicketController
             }
         }
 
-        if (!$this->tickets->updateStatus($id, $status, $priority, $resolutionNote, $assignedTo)) {
+        if (!$this->tickets->updateStatus($id, $status, $priority, $resolutionNote, $assignedTo, $categoryId)) {
             Flash::set('warning', 'Ticket not found.');
             header('Location: ' . base_url('tickets'));
             exit;
@@ -439,12 +451,14 @@ class TicketController
             exit;
         }
 
+        $isAdmin = Auth::isAdmin();
+
         $input = [
             'requester_name' => (string) ($_POST['requester_name'] ?? ''),
             'requester_email' => (string) ($_POST['requester_email'] ?? ''),
             'company_name' => (string) ($_POST['company_name'] ?? ''),
-            'category_id' => (string) ($_POST['category_id'] ?? ''),
-            'priority' => (string) ($_POST['priority'] ?? ''),
+            'category_id' => $isAdmin ? (string) ($_POST['category_id'] ?? '') : (string) $existing['category_id'],
+            'priority' => $isAdmin ? (string) ($_POST['priority'] ?? '') : (string) $existing['priority'],
             'subject' => (string) ($_POST['subject'] ?? ''),
             'description' => (string) ($_POST['description'] ?? ''),
         ];
@@ -453,17 +467,19 @@ class TicketController
         $validator->validateField('requester_name', 'Contact Name', $input['requester_name'], ['required', 'min:2', 'max:80']);
         $validator->validateField('requester_email', 'Work Email', $input['requester_email'], ['required', 'email', 'max:120']);
         $validator->validateField('company_name', 'Company Name', $input['company_name'], ['required', 'min:2', 'max:80']);
-        $validator->validateField('category_id', 'Category', $input['category_id'], ['required']);
-        $validator->validateField('priority', 'Priority', $input['priority'], [
-            'required',
-            'in:' . implode(',', TicketRepository::PRIORITIES),
-        ]);
+        if ($isAdmin) {
+            $validator->validateField('category_id', 'Category', $input['category_id'], ['required']);
+            $validator->validateField('priority', 'Priority', $input['priority'], [
+                'required',
+                'in:' . implode(',', TicketRepository::PRIORITIES),
+            ]);
+        }
         $validator->validateField('subject', 'Subject', $input['subject'], ['required', 'min:5', 'max:120']);
         $validator->validateField('description', 'Issue Description', $input['description'], ['required', 'min:15', 'max:2000']);
 
         $errors = $validator->errors();
         $categoryId = (int) $input['category_id'];
-        if (!isset($errors['category_id']) && ($categoryId <= 0 || $this->categories->findById($categoryId) === null)) {
+        if ($isAdmin && !isset($errors['category_id']) && ($categoryId <= 0 || $this->categories->findById($categoryId) === null)) {
             $errors['category_id'] = 'Please select a valid Category.';
         }
 
@@ -577,5 +593,18 @@ class TicketController
 
         fclose($output);
         exit;
+    }
+
+    /**
+     * Resolve the default category ID assigned when a client logs a ticket before admin triage.
+     */
+    private function getDefaultCategoryId(): int
+    {
+        $all = $this->categories->all();
+        if (!empty($all)) {
+            return (int) $all[0]['id'];
+        }
+
+        return $this->categories->create('General / Triage', 'Default category awaiting developer triage');
     }
 }

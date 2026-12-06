@@ -126,26 +126,47 @@ class TicketRepository
     }
 
     /**
-     * Update a ticket's status, priority, assigned developer, and resolution note.
+     * Update a ticket's category, status, priority, assigned developer, and resolution note.
      */
-    public function updateStatus(int $id, string $status, string $priority, string $resolutionNote = '', ?int $assignedTo = null): bool
+    public function updateStatus(int $id, string $status, string $priority, string $resolutionNote = '', ?int $assignedTo = null, ?int $categoryId = null): bool
     {
-        $stmt = $this->db->prepare(
-            'UPDATE tickets
-             SET status = :status,
-                 priority = :priority,
-                 assigned_to = :assigned_to,
-                 resolution_note = :resolution_note
-             WHERE id = :id'
-        );
+        if ($categoryId !== null) {
+            $stmt = $this->db->prepare(
+                'UPDATE tickets
+                 SET category_id = :category_id,
+                     status = :status,
+                     priority = :priority,
+                     assigned_to = :assigned_to,
+                     resolution_note = :resolution_note
+                 WHERE id = :id'
+            );
 
-        $stmt->execute([
-            ':status' => $status,
-            ':priority' => $priority,
-            ':assigned_to' => $assignedTo,
-            ':resolution_note' => trim($resolutionNote),
-            ':id' => $id,
-        ]);
+            $stmt->execute([
+                ':category_id' => $categoryId,
+                ':status' => $status,
+                ':priority' => $priority,
+                ':assigned_to' => $assignedTo,
+                ':resolution_note' => trim($resolutionNote),
+                ':id' => $id,
+            ]);
+        } else {
+            $stmt = $this->db->prepare(
+                'UPDATE tickets
+                 SET status = :status,
+                     priority = :priority,
+                     assigned_to = :assigned_to,
+                     resolution_note = :resolution_note
+                 WHERE id = :id'
+            );
+
+            $stmt->execute([
+                ':status' => $status,
+                ':priority' => $priority,
+                ':assigned_to' => $assignedTo,
+                ':resolution_note' => trim($resolutionNote),
+                ':id' => $id,
+            ]);
+        }
 
         return $stmt->rowCount() > 0 || $this->findById($id) !== null;
     }

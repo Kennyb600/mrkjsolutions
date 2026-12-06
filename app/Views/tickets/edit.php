@@ -63,43 +63,45 @@
                 </div>
             </div>
 
-            <div class="col-md-6">
-                <label for="category_id" class="form-label fw-semibold">Category <span class="text-danger">*</span></label>
-                <select
-                    id="category_id"
-                    name="category_id"
-                    class="form-select <?= has_error('category_id', $errors) ? 'is-invalid' : '' ?>"
-                    required
-                >
-                    <?php foreach ($categories as $categoryOption): ?>
-                        <option value="<?= e((string) $categoryOption['id']) ?>" <?= old('category_id', $old) === (string) $categoryOption['id'] ? 'selected' : '' ?>>
-                            <?= e($categoryOption['name']) ?>
-                        </option>
-                    <?php endforeach; ?>
-                </select>
-                <div class="invalid-feedback">
-                    <?= e(has_error('category_id', $errors) ? error_for('category_id', $errors) : 'Please select a category.') ?>
+            <?php if (Auth::isAdmin()): ?>
+                <div class="col-md-6">
+                    <label for="category_id" class="form-label fw-semibold">Category <span class="text-danger">*</span></label>
+                    <select
+                        id="category_id"
+                        name="category_id"
+                        class="form-select <?= has_error('category_id', $errors) ? 'is-invalid' : '' ?>"
+                        required
+                    >
+                        <?php foreach ($categories as $categoryOption): ?>
+                            <option value="<?= e((string) $categoryOption['id']) ?>" <?= old('category_id', $old) === (string) $categoryOption['id'] ? 'selected' : '' ?>>
+                                <?= e($categoryOption['name']) ?>
+                            </option>
+                        <?php endforeach; ?>
+                    </select>
+                    <div class="invalid-feedback">
+                        <?= e(has_error('category_id', $errors) ? error_for('category_id', $errors) : 'Please select a category.') ?>
+                    </div>
                 </div>
-            </div>
 
-            <div class="col-md-6">
-                <label for="priority" class="form-label fw-semibold">Priority <span class="text-danger">*</span></label>
-                <select
-                    id="priority"
-                    name="priority"
-                    class="form-select <?= has_error('priority', $errors) ? 'is-invalid' : '' ?>"
-                    required
-                >
-                    <?php foreach ($priorities as $priorityOption): ?>
-                        <option value="<?= e($priorityOption) ?>" <?= old('priority', $old) === $priorityOption ? 'selected' : '' ?>>
-                            <?= e($priorityOption) ?>
-                        </option>
-                    <?php endforeach; ?>
-                </select>
-                <div class="invalid-feedback">
-                    <?= e(has_error('priority', $errors) ? error_for('priority', $errors) : 'Please select a priority.') ?>
+                <div class="col-md-6">
+                    <label for="priority" class="form-label fw-semibold">Priority <span class="text-danger">*</span></label>
+                    <select
+                        id="priority"
+                        name="priority"
+                        class="form-select <?= has_error('priority', $errors) ? 'is-invalid' : '' ?>"
+                        required
+                    >
+                        <?php foreach ($priorities as $priorityOption): ?>
+                            <option value="<?= e($priorityOption) ?>" <?= old('priority', $old) === $priorityOption ? 'selected' : '' ?>>
+                                <?= e($priorityOption) ?>
+                            </option>
+                        <?php endforeach; ?>
+                    </select>
+                    <div class="invalid-feedback">
+                        <?= e(has_error('priority', $errors) ? error_for('priority', $errors) : 'Please select a priority.') ?>
+                    </div>
                 </div>
-            </div>
+            <?php endif; ?>
 
             <div class="col-12">
                 <label for="subject" class="form-label fw-semibold">Subject <span class="text-danger">*</span></label>

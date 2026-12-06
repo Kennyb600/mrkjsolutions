@@ -115,11 +115,11 @@
 
                     <div class="row g-3 mb-3">
                         <div class="col-sm-6">
-                            <label for="ticket-status" class="form-label small fw-semibold">Status</label>
-                            <select id="ticket-status" name="status" class="form-select">
-                                <?php foreach ($statuses as $statusOption): ?>
-                                    <option value="<?= e($statusOption) ?>" <?= $ticket['status'] === $statusOption ? 'selected' : '' ?>>
-                                        <?= e($statusOption) ?>
+                            <label for="ticket-category" class="form-label small fw-semibold">Category</label>
+                            <select id="ticket-category" name="category_id" class="form-select">
+                                <?php foreach ($categories as $categoryOption): ?>
+                                    <option value="<?= e((string) $categoryOption['id']) ?>" <?= (int) $ticket['category_id'] === (int) $categoryOption['id'] ? 'selected' : '' ?>>
+                                        <?= e($categoryOption['name']) ?>
                                     </option>
                                 <?php endforeach; ?>
                             </select>
@@ -136,16 +136,28 @@
                         </div>
                     </div>
 
-                    <div class="mb-3">
-                        <label for="assigned-to" class="form-label small fw-semibold">Assigned Developer</label>
-                        <select id="assigned-to" name="assigned_to" class="form-select">
-                            <option value="">Unassigned</option>
-                            <?php foreach ($admins as $adminUser): ?>
-                                <option value="<?= e((string) $adminUser['id']) ?>" <?= (int) ($ticket['assigned_to'] ?? 0) === (int) $adminUser['id'] ? 'selected' : '' ?>>
-                                    <?= e($adminUser['name']) ?>
-                                </option>
-                            <?php endforeach; ?>
-                        </select>
+                    <div class="row g-3 mb-3">
+                        <div class="col-sm-6">
+                            <label for="ticket-status" class="form-label small fw-semibold">Status</label>
+                            <select id="ticket-status" name="status" class="form-select">
+                                <?php foreach ($statuses as $statusOption): ?>
+                                    <option value="<?= e($statusOption) ?>" <?= $ticket['status'] === $statusOption ? 'selected' : '' ?>>
+                                        <?= e($statusOption) ?>
+                                    </option>
+                                <?php endforeach; ?>
+                            </select>
+                        </div>
+                        <div class="col-sm-6">
+                            <label for="assigned-to" class="form-label small fw-semibold">Assigned Developer</label>
+                            <select id="assigned-to" name="assigned_to" class="form-select">
+                                <option value="">Unassigned</option>
+                                <?php foreach ($admins as $adminUser): ?>
+                                    <option value="<?= e((string) $adminUser['id']) ?>" <?= (int) ($ticket['assigned_to'] ?? 0) === (int) $adminUser['id'] ? 'selected' : '' ?>>
+                                        <?= e($adminUser['name']) ?>
+                                    </option>
+                                <?php endforeach; ?>
+                            </select>
+                        </div>
                     </div>
 
                     <div class="mb-3">
